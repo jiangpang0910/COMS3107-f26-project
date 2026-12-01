@@ -1,5 +1,9 @@
-import java.util.*;
+package restaurant.processor;
 
+import java.util.*;
+import restaurant.common.Inspection;
+import restaurant.common.*;
+import restaurant.data.*;
 
 public class RestaurantProcessor {
 
@@ -25,7 +29,9 @@ public class RestaurantProcessor {
     public Optional<Inspection> getInspectionForRestaurant(String dba) {
         requireNonBlank(dba, "Restaurant name");
         for (Inspection inspection : inspections) {
-            if (sameText(inspection.restaurant, dba)) {
+            String temp = inspection.restaurant.strip().trim();
+            dba = dba.strip().trim();
+            if (sameText(temp, dba)) {
                 return Optional.of(inspection);
             }
         }
@@ -51,12 +57,7 @@ public class RestaurantProcessor {
             }
         }
 
-        results.sort(new Comparator<RestaurantSummary>() {
-            @Override
-            public int compare(RestaurantSummary a, RestaurantSummary b) {
-                return a.restaurant.compareToIgnoreCase(b.restaurant);
-            }
-        });
+        results.sort((a, b) -> a.restaurant.compareToIgnoreCase(b.restaurant));
         return results;
     }
 
@@ -84,12 +85,26 @@ public class RestaurantProcessor {
     }
 
     static boolean sameText(String a, String b) {
-        return a != null && b != null && a.equals(b);
+        return a != null && b != null && a.trim().equalsIgnoreCase(b.trim());
     }
 
     private static void requireNonBlank(String value, String label) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(label + " must not be empty.");
         }
+    }
+
+    public Optional<RestaurantSummary> getRestaurantInfo(String selection) {
+        if (selection == null || selection.isBlank()) throw new IllegalArgumentException("selection must not be empty.");
+        Optional<RestaurantSummary> summary = Optional.empty();
+
+        for (Rating r : ratings) {
+            if (sameText(r.restaurant, selection)) {
+                summary = Optional.of(buildSummary(r));
+                break;
+            }
+        }
+
+        return summary;
     }
 }

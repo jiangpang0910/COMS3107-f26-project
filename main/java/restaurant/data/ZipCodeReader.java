@@ -1,3 +1,7 @@
+package restaurant.data;
+
+import restaurant.common.ZipCode;
+
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
@@ -13,7 +17,7 @@ public class ZipCodeReader {
 
     public List<ZipCode> readZipCodes(){
         if (filename == null || filename.isBlank())
-            throw new NullPointerException("File name is not valid.");
+            throw new IllegalArgumentException("File name is not valid.");
 
         List<ZipCode> zipCodes = new ArrayList<>();
         try (Scanner scanner = new Scanner(new File(filename))) {

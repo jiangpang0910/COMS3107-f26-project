@@ -1,3 +1,7 @@
+package restaurant.data;
+
+import restaurant.common.Rating;
+
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
@@ -12,7 +16,7 @@ public class RatingReader {
     }
 
     public List<Rating> readRatings(){
-        if (filename.isBlank())
+        if (null == filename || filename.isBlank())
             throw new IllegalArgumentException("File name is not valid.");
 
         List<Rating> ratings = new ArrayList<>();
@@ -48,16 +52,18 @@ public class RatingReader {
             while (scanner.hasNextLine()) {
                 String line = scanner.nextLine();
                 tok = line.split(",");
+                try {
+                    Rating r = new Rating();
+                    r.restaurant = tok[restaurantIndex].trim();
+                    r.zip = tok[zipIndex].trim();
+                    r.cuisine = tok[cuisineIndex].trim();
+                    r.rating = tok[ratingIndex].trim();
+                    r.priceLevel = tok[priceLevelIndex].trim();
 
+                    ratings.add(r);
+                } catch (Exception e) {
+                }
 
-                Rating r = new Rating();
-                r.restaurant = tok[restaurantIndex].trim();
-                r.zip = tok[zipIndex].trim();
-                r.cuisine = tok[cuisineIndex].trim();
-                r.rating = tok[ratingIndex].trim();
-                r.priceLevel = tok[priceLevelIndex].trim();
-
-                ratings.add(r);
             }
 
         } catch (FileNotFoundException e){

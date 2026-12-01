@@ -1,3 +1,6 @@
+package restaurant.data;
+
+import restaurant.common.*;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
@@ -81,7 +84,9 @@ public class InspectionReader {
             }
 
         } catch (FileNotFoundException e){
-            throw new IllegalArgumentException("File not found: " + filename);
+            throw new IllegalStateException("File not found: " + filename);
+        } catch (ArrayIndexOutOfBoundsException e){
+            throw new IllegalStateException("CSV header is missing required columns.");
         }
 
         return inspections;
