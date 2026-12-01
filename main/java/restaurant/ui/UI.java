@@ -73,7 +73,7 @@ public class UI {
                     System.out.println("Invalid selection");
                 }
             } catch (NumberFormatException e) {
-                System.out.println("Invalid input");
+                System.out.println("Invalid selection");
             }
 
         }
