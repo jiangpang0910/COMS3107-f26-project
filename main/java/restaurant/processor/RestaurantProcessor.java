@@ -1,6 +1,7 @@
 package restaurant.processor;
 
 import java.util.*;
+import java.util.function.Function;
 import restaurant.common.Inspection;
 import restaurant.common.*;
 import restaurant.data.*;
@@ -59,6 +60,183 @@ public class RestaurantProcessor {
 
         results.sort((a, b) -> a.restaurant.compareToIgnoreCase(b.restaurant));
         return results;
+    }
+
+    // Part 2.1, Feature 1: Search by neighborhood and cuisine.
+    public List<RestaurantSummary> getRestaurantsByNeighborhoodAndCuisine(
+            String neighborhood, String cuisine) {
+        requireNonBlank(cuisine, "Cuisine");
+        List<RestaurantSummary> results = new ArrayList<>();
+        for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
+            if (sameText(restaurant.cuisine, cuisine)) {
+                results.add(restaurant);
+            }
+        }
+        return results;
+    }
+
+    // Part 2.1, Feature 2: Best restaurants for each cuisine in a neighborhood.
+    public Map<String, List<RestaurantSummary>> getBestRestaurantsByCuisine(String neighborhood) {
+        Map<String, List<RestaurantSummary>> results = new TreeMap<>();
+        Map<String, Double> bestRatings = new TreeMap<>();
+        for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
+            String cuisine = restaurant.cuisine.trim().toLowerCase();
+            double rating = readNumeric(restaurant.rating, "Review rating", 0, 5, Double::parseDouble);
+            if (!bestRatings.containsKey(cuisine) || rating > bestRatings.get(cuisine)) {
+                bestRatings.put(cuisine, rating);
+                results.put(cuisine, new ArrayList<>());
+            }
+            if (rating == bestRatings.get(cuisine)) {
+                results.get(cuisine).add(restaurant);
+            }
+        }
+        return results;
+    }
+
+    // Part 2.1, Feature 3: Neighborhood report.
+    public NeighborhoodReport getNeighborhoodReport(String neighborhood) {
+        List<RestaurantSummary> restaurants = getRestaurantsInNeighborhood(neighborhood);
+        if (restaurants.isEmpty()) {
+            return null;
+        }
+
+        double ratingTotal = 0;
+        double priceTotal = 0;
+        double scoreTotal = 0;
+        int scoreCount = 0;
+        Map<String, Integer> cuisineCounts = new TreeMap<>();
+        int highestCount = 0;
+        for (RestaurantSummary restaurant : restaurants) {
+            ratingTotal += readNumeric(restaurant.rating, "Review rating", 0, 5, Double::parseDouble);
+            priceTotal += readNumeric(restaurant.priceLevel, "Price level", 1, 4, Integer::parseInt);
+            String score = restaurant.inspectionScore;
+            if (score != null && !score.isBlank() && !sameText(score, "N/A")) {
+                scoreTotal += readNumeric(score, "Inspection score", 0, Double.MAX_VALUE, Double::parseDouble);
+                scoreCount++;
+            }
+            String cuisine = restaurant.cuisine.trim().toLowerCase();
+            int count = cuisineCounts.getOrDefault(cuisine, 0) + 1;
+            cuisineCounts.put(cuisine, count);
+            highestCount = Math.max(highestCount, count);
+        }
+
+        List<String> mostCommonCuisines = new ArrayList<>();
+        for (String cuisine : cuisineCounts.keySet()) {
+            if (cuisineCounts.get(cuisine) == highestCount) {
+                mostCommonCuisines.add(cuisine);
+            }
+        }
+        Double averageScore = null;
+        if (scoreCount > 0) {
+            averageScore = scoreTotal / scoreCount;
+        }
+        return new NeighborhoodReport(restaurants.size(),
+                ratingTotal / restaurants.size(), averageScore,
+                priceTotal / restaurants.size(), mostCommonCuisines);
+    }
+
+    // Part 2.1, Feature 4: Restaurants at or below a price level.
+    public List<RestaurantSummary> getRestaurantsByPrice(String neighborhood, int maxPrice) {
+        if (maxPrice < 1 || maxPrice > 4) {
+            throw new IllegalArgumentException("Price level must be between 1 and 4.");
+        }
+        List<RestaurantSummary> results = new ArrayList<>();
+        for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
+            if (readNumeric(restaurant.priceLevel, "Price level", 1, 4, Integer::parseInt) <= maxPrice) {
+                results.add(restaurant);
+            }
+        }
+        results.sort((first, second) -> {
+            int firstPrice = readNumeric(first.priceLevel, "Price level", 1, 4, Integer::parseInt);
+            int secondPrice = readNumeric(second.priceLevel, "Price level", 1, 4, Integer::parseInt);
+            return Integer.compare(secondPrice, firstPrice);
+        });
+        return results;
+    }
+
+    // Part 2.1, Feature 5: Up to N restaurants meeting rating and inspection requirements.
+    public List<RestaurantSummary> getTopRestaurants(
+            String neighborhood, double minRating, String minGrade, int limit) {
+        if (!(minRating >= 0 && minRating <= 5)) {
+            throw new IllegalArgumentException("Review rating must be between 0 and 5.");
+        }
+        int requiredGrade = gradeRank(minGrade);
+        if (requiredGrade == -1) {
+            throw new IllegalArgumentException("Inspection grade must be A, B, or C.");
+        }
+        if (limit <= 0) {
+            throw new IllegalArgumentException("Number of restaurants must be positive.");
+        }
+
+        List<RestaurantSummary> results = new ArrayList<>();
+        for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
+            int grade = gradeRank(restaurant.inspectionGrade);
+            if (grade >= requiredGrade &&
+                    readNumeric(restaurant.rating, "Review rating", 0, 5, Double::parseDouble) >= minRating) {
+                results.add(restaurant);
+                if (results.size() == limit) {
+                    break;
+                }
+            }
+        }
+        return results;
+    }
+
+    // Part 2.1, Feature 6: Restaurants by cuisine, grouped by neighborhood.
+    public Map<String, List<RestaurantSummary>> getRestaurantsByCuisine(String cuisine) {
+        requireNonBlank(cuisine, "Cuisine");
+        Map<String, List<RestaurantSummary>> results = new TreeMap<>();
+        for (Rating rating : ratings) {
+            if (!sameText(rating.cuisine, cuisine)) {
+                continue;
+            }
+            for (ZipCode zipCode : zipCodes) {
+                if (sameText(zipCode.zip, rating.zip)) {
+                    String neighborhood = zipCode.neighborhood.trim().toLowerCase();
+                    if (!results.containsKey(neighborhood)) {
+                        results.put(neighborhood, new ArrayList<>());
+                    }
+                    results.get(neighborhood).add(buildSummary(rating));
+                    break;
+                }
+            }
+        }
+        for (List<RestaurantSummary> restaurants : results.values()) {
+            restaurants.sort((a, b) -> a.restaurant.toLowerCase().compareTo(b.restaurant.toLowerCase()));
+        }
+        return results;
+    }
+
+    private static int gradeRank(String grade) {
+        if (sameText(grade, "A")) {
+            return 3;
+        }
+        if (sameText(grade, "B")) {
+            return 2;
+        }
+        if (sameText(grade, "C")) {
+            return 1;
+        }
+        return -1;
+    }
+
+    private static <T extends Number> T readNumeric(
+            String value, String label, double minimum, double maximum,
+            Function<String, T> parser) {
+        if (value == null) {
+            throw new IllegalStateException(label + " is missing.");
+        }
+        T number;
+        try {
+            number = parser.apply(value.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException("Invalid " + label + ": " + value, e);
+        }
+        double numericValue = number.doubleValue();
+        if (!(numericValue >= minimum && numericValue <= maximum)) {
+            throw new IllegalStateException(label + " is out of range.");
+        }
+        return number;
     }
 
     // ---------------------------------------------------------------------
