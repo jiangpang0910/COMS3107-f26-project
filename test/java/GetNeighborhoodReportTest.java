@@ -13,11 +13,11 @@ import static org.junit.jupiter.api.Assertions.*;
 class GetNeighborhoodReportTest {
     @Test
     void calculatesAveragesAndCountsAcrossAllNeighborhoodZips() {
-        NeighborhoodReport report = Part2TestData.processor().getNeighborhoodReport(" UPTOWN ").get();
+        NeighborhoodReport report = Part2TestData.processor().getNeighborhoodReport(" UPTOWN ");
         assertEquals(5, report.restaurantCount);
         assertEquals(3.8, report.averageRating, 0.0001);
         assertEquals(2.4, report.averagePriceLevel, 0.0001);
-        assertEquals(15, report.averageInspectionScore.get(), 0.0001);
+        assertEquals(15, report.averageInspectionScore, 0.0001);
         assertEquals(Arrays.asList("pizza"), report.mostCommonCuisines);
     }
 
@@ -27,28 +27,28 @@ class GetNeighborhoodReportTest {
         ratings.get(0).cuisine = "Cafe";
         RestaurantProcessor p = Part2TestData.processor(ratings, Part2TestData.inspections());
         assertEquals(Arrays.asList("cafe", "pizza"),
-                p.getNeighborhoodReport("Uptown").get().mostCommonCuisines);
+                p.getNeighborhoodReport("Uptown").mostCommonCuisines);
     }
 
     @Test
-    void leavesInspectionAverageEmptyWhenNoScoresAreAvailable() {
+    void leavesInspectionAverageNullWhenNoScoresAreAvailable() {
         List<Inspection> inspections = Arrays.asList(Part2TestData.inspection("alpha", "", "Z"),
                 Part2TestData.inspection("Beta", null, "Z"));
         NeighborhoodReport report = Part2TestData.processor(Part2TestData.ratings(), inspections)
-                .getNeighborhoodReport("Uptown").get();
-        assertFalse(report.averageInspectionScore.isPresent());
+                .getNeighborhoodReport("Uptown");
+        assertNull(report.averageInspectionScore);
         assertEquals(5, report.restaurantCount);
     }
 
     @Test
-    void returnsEmptyForUnknownNeighborhood() {
-        assertFalse(Part2TestData.processor().getNeighborhoodReport("Missing").isPresent());
+    void returnsNullForUnknownNeighborhood() {
+        assertNull(Part2TestData.processor().getNeighborhoodReport("Missing"));
     }
 
     @Test
-    void returnsEmptyForEmptyData() {
-        assertFalse(Part2TestData.processor(Collections.emptyList(), Collections.emptyList())
-                .getNeighborhoodReport("Uptown").isPresent());
+    void returnsNullForEmptyData() {
+        assertNull(Part2TestData.processor(Collections.emptyList(), Collections.emptyList())
+                .getNeighborhoodReport("Uptown"));
     }
 
     @Test
