@@ -61,6 +61,19 @@ public class RestaurantProcessor {
         return results;
     }
 
+    // Part 2.1, Feature 1: Search by neighborhood and cuisine.
+    public List<RestaurantSummary> getRestaurantsByNeighborhoodAndCuisine(
+            String neighborhood, String cuisine) {
+        requireNonBlank(cuisine, "Cuisine");
+        List<RestaurantSummary> results = new ArrayList<>();
+        for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
+            if (sameText(restaurant.cuisine, cuisine)) {
+                results.add(restaurant);
+            }
+        }
+        return results;
+    }
+
     // ---------------------------------------------------------------------
     // Helpers
     // ---------------------------------------------------------------------
