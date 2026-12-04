@@ -92,6 +92,64 @@ public class RestaurantProcessor {
         return results;
     }
 
+    // Part 2.1, Feature 3: Neighborhood report.
+    public Optional<NeighborhoodReport> getNeighborhoodReport(String neighborhood) {
+        List<RestaurantSummary> restaurants = getRestaurantsInNeighborhood(neighborhood);
+        if (restaurants.isEmpty()) {
+            return Optional.empty();
+        }
+
+        double ratingTotal = 0;
+        double priceTotal = 0;
+        double scoreTotal = 0;
+        int scoreCount = 0;
+        Map<String, Integer> cuisineCounts = new TreeMap<>();
+        int highestCount = 0;
+        for (RestaurantSummary restaurant : restaurants) {
+            ratingTotal += readNumber(restaurant.rating, "Review rating", 0, 5);
+            priceTotal += readPrice(restaurant.priceLevel);
+            String score = restaurant.inspectionScore;
+            if (score != null && !score.isBlank() && !sameText(score, "N/A")) {
+                scoreTotal += readNumber(score, "Inspection score", 0, Double.MAX_VALUE);
+                scoreCount++;
+            }
+            String cuisine = restaurant.cuisine.trim().toLowerCase();
+            int count = cuisineCounts.getOrDefault(cuisine, 0) + 1;
+            cuisineCounts.put(cuisine, count);
+            highestCount = Math.max(highestCount, count);
+        }
+
+        List<String> mostCommonCuisines = new ArrayList<>();
+        for (String cuisine : cuisineCounts.keySet()) {
+            if (cuisineCounts.get(cuisine) == highestCount) {
+                mostCommonCuisines.add(cuisine);
+            }
+        }
+        Optional<Double> averageScore = Optional.empty();
+        if (scoreCount > 0) {
+            averageScore = Optional.of(scoreTotal / scoreCount);
+        }
+        return Optional.of(new NeighborhoodReport(restaurants.size(),
+                ratingTotal / restaurants.size(), averageScore,
+                priceTotal / restaurants.size(), mostCommonCuisines));
+    }
+
+    private static int readPrice(String value) {
+        if (value == null) {
+            throw new IllegalStateException("Price level is missing.");
+        }
+        int price;
+        try {
+            price = Integer.parseInt(value.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException("Invalid price level: " + value, e);
+        }
+        if (price < 1 || price > 4) {
+            throw new IllegalStateException("Price level must be between 1 and 4.");
+        }
+        return price;
+    }
+
     private static double readNumber(String value, String label, double minimum, double maximum) {
         if (value == null) {
             throw new IllegalStateException(label + " is missing.");
