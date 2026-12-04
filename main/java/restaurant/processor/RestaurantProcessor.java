@@ -176,6 +176,31 @@ public class RestaurantProcessor {
         return results;
     }
 
+    // Part 2.1, Feature 6: Restaurants by cuisine, grouped by neighborhood.
+    public Map<String, List<RestaurantSummary>> getRestaurantsByCuisine(String cuisine) {
+        requireNonBlank(cuisine, "Cuisine");
+        Map<String, List<RestaurantSummary>> results = new TreeMap<>();
+        for (Rating rating : ratings) {
+            if (!sameText(rating.cuisine, cuisine)) {
+                continue;
+            }
+            for (ZipCode zipCode : zipCodes) {
+                if (sameText(zipCode.zip, rating.zip)) {
+                    String neighborhood = zipCode.neighborhood.trim().toLowerCase();
+                    if (!results.containsKey(neighborhood)) {
+                        results.put(neighborhood, new ArrayList<>());
+                    }
+                    results.get(neighborhood).add(buildSummary(rating));
+                    break;
+                }
+            }
+        }
+        for (List<RestaurantSummary> restaurants : results.values()) {
+            restaurants.sort((a, b) -> a.restaurant.compareToIgnoreCase(b.restaurant));
+        }
+        return results;
+    }
+
     private static int gradeRank(String grade) {
         if (sameText(grade, "A")) {
             return 3;
