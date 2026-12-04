@@ -134,6 +134,21 @@ public class RestaurantProcessor {
                 priceTotal / restaurants.size(), mostCommonCuisines));
     }
 
+    // Part 2.1, Feature 4: Restaurants at or below a price level.
+    public List<RestaurantSummary> getRestaurantsByPrice(String neighborhood, int maxPrice) {
+        if (maxPrice < 1 || maxPrice > 4) {
+            throw new IllegalArgumentException("Price level must be between 1 and 4.");
+        }
+        List<RestaurantSummary> results = new ArrayList<>();
+        for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
+            if (readPrice(restaurant.priceLevel) <= maxPrice) {
+                results.add(restaurant);
+            }
+        }
+        results.sort((a, b) -> Integer.compare(readPrice(b.priceLevel), readPrice(a.priceLevel)));
+        return results;
+    }
+
     private static int readPrice(String value) {
         if (value == null) {
             throw new IllegalStateException("Price level is missing.");
