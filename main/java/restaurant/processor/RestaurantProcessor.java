@@ -149,6 +149,46 @@ public class RestaurantProcessor {
         return results;
     }
 
+    // Part 2.1, Feature 5: Up to N restaurants meeting rating and inspection requirements.
+    public List<RestaurantSummary> getTopRestaurants(
+            String neighborhood, double minRating, String minGrade, int limit) {
+        if (!Double.isFinite(minRating) || minRating < 0 || minRating > 5) {
+            throw new IllegalArgumentException("Review rating must be between 0 and 5.");
+        }
+        int requiredGrade = gradeRank(minGrade);
+        if (requiredGrade == -1) {
+            throw new IllegalArgumentException("Inspection grade must be A, B, or C.");
+        }
+        if (limit <= 0) {
+            throw new IllegalArgumentException("Number of restaurants must be positive.");
+        }
+
+        List<RestaurantSummary> results = new ArrayList<>();
+        for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
+            int grade = gradeRank(restaurant.inspectionGrade);
+            if (grade >= requiredGrade && readNumber(restaurant.rating, "Review rating", 0, 5) >= minRating) {
+                results.add(restaurant);
+                if (results.size() == limit) {
+                    break;
+                }
+            }
+        }
+        return results;
+    }
+
+    private static int gradeRank(String grade) {
+        if (sameText(grade, "A")) {
+            return 3;
+        }
+        if (sameText(grade, "B")) {
+            return 2;
+        }
+        if (sameText(grade, "C")) {
+            return 1;
+        }
+        return -1;
+    }
+
     private static int readPrice(String value) {
         if (value == null) {
             throw new IllegalStateException("Price level is missing.");
