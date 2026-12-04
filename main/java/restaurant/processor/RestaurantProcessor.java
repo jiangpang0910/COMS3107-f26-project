@@ -74,6 +74,40 @@ public class RestaurantProcessor {
         return results;
     }
 
+    // Part 2.1, Feature 2: Best restaurants for each cuisine in a neighborhood.
+    public Map<String, List<RestaurantSummary>> getBestRestaurantsByCuisine(String neighborhood) {
+        Map<String, List<RestaurantSummary>> results = new TreeMap<>();
+        Map<String, Double> bestRatings = new TreeMap<>();
+        for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
+            String cuisine = restaurant.cuisine.trim().toLowerCase();
+            double rating = readNumber(restaurant.rating, "Review rating", 0, 5);
+            if (!bestRatings.containsKey(cuisine) || rating > bestRatings.get(cuisine)) {
+                bestRatings.put(cuisine, rating);
+                results.put(cuisine, new ArrayList<>());
+            }
+            if (rating == bestRatings.get(cuisine)) {
+                results.get(cuisine).add(restaurant);
+            }
+        }
+        return results;
+    }
+
+    private static double readNumber(String value, String label, double minimum, double maximum) {
+        if (value == null) {
+            throw new IllegalStateException(label + " is missing.");
+        }
+        double number;
+        try {
+            number = Double.parseDouble(value.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException(label + " is not numeric: " + value, e);
+        }
+        if (!Double.isFinite(number) || number < minimum || number > maximum) {
+            throw new IllegalStateException(label + " is out of range: " + value);
+        }
+        return number;
+    }
+
     // ---------------------------------------------------------------------
     // Helpers
     // ---------------------------------------------------------------------
