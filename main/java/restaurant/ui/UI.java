@@ -18,6 +18,10 @@ public class UI {
     public void doInspectionForRestaurant(Scanner scanner){
         System.out.println("Enter a restaurant name: ");
         String name = scanner.nextLine().trim();
+        if (name.isBlank()) {
+            System.out.println("Invalid selection");
+            return;
+        }
         Optional<Inspection> inspection = processor.getInspectionForRestaurant(name.toUpperCase());
         if (inspection.isEmpty()){
             System.out.println("No data found");
@@ -29,6 +33,10 @@ public class UI {
     public void doRestaurantInfo(Scanner scanner){
         System.out.println("Enter a restaurant name: ");
         String name = scanner.nextLine().trim();
+        if (name.isBlank()) {
+            System.out.println("Invalid selection");
+            return;
+        }
 
         Optional<RestaurantSummary> summary = processor.getRestaurantInfo(name);
         if (summary.isEmpty()){
@@ -41,6 +49,10 @@ public class UI {
     public void doRestaurantsInNeighborhood(Scanner scanner){
         System.out.println("Enter a neighborhood name: ");
         String name = scanner.nextLine().trim();
+        if (name.isBlank()) {
+            System.out.println("Invalid selection");
+            return;
+        }
         List<RestaurantSummary> list = processor.getRestaurantsInNeighborhood(name);
         if (list.isEmpty()){
             System.out.println("No data found");
