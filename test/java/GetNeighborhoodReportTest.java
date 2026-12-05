@@ -114,4 +114,18 @@ class GetNeighborhoodReportTest {
         RestaurantProcessor p = Part2TestData.processor(Part2TestData.ratings(), inspections);
         assertThrows(IllegalStateException.class, () -> p.getNeighborhoodReport("Uptown"));
     }
+
+    @Test
+    void rejectsNegativeInspectionScore() {
+        List<Inspection> inspections = Arrays.asList(Part2TestData.inspection("alpha", "-1", "A"));
+        RestaurantProcessor p = Part2TestData.processor(Part2TestData.ratings(), inspections);
+        assertThrows(IllegalStateException.class, () -> p.getNeighborhoodReport("Uptown"));
+    }
+
+    @Test
+    void rejectsNaNInspectionScore() {
+        List<Inspection> inspections = Arrays.asList(Part2TestData.inspection("alpha", "NaN", "A"));
+        RestaurantProcessor p = Part2TestData.processor(Part2TestData.ratings(), inspections);
+        assertThrows(IllegalStateException.class, () -> p.getNeighborhoodReport("Uptown"));
+    }
 }
