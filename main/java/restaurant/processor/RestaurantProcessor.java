@@ -67,7 +67,17 @@ public class RestaurantProcessor {
         return results;
     }
 
-    // Part 2.1, Feature 1: Search by neighborhood and cuisine.
+    /**
+     * Finds every restaurant in a neighborhood that serves a given cuisine.
+     *
+     * <p><b>Feature:</b> Part 2.1, Feature 1 (Search by Neighborhood and Cuisine).
+     *
+     * @param neighborhood the neighborhood to search; case is ignored
+     * @param cuisine      the cuisine type to match; case is ignored
+     * @return the matching restaurants, sorted A to Z by name (case ignored);
+     *         an empty list if none match
+     * @throws IllegalArgumentException if neighborhood or cuisine is null or blank
+     */
     public List<RestaurantSummary> getRestaurantsByNeighborhoodAndCuisine(
             String neighborhood, String cuisine) {
         requireNonBlank(cuisine, "Cuisine");
@@ -80,7 +90,18 @@ public class RestaurantProcessor {
         return results;
     }
 
-    // Part 2.1, Feature 2: Best restaurants for each cuisine in a neighborhood.
+    /**
+     * For each cuisine in a neighborhood, finds the highest-rated restaurant(s).
+     * Restaurants whose rating or price level cannot be read are left out.
+     *
+     * <p><b>Feature:</b> Part 2.1, Feature 2 (Best Restaurants by Cuisine in Neighborhood).
+     *
+     * @param neighborhood the neighborhood to search; case is ignored
+     * @return a map from cuisine (lowercase, sorted A to Z) to the restaurants
+     *         that share the top review rating for that cuisine; ties are all
+     *         included; an empty map if the neighborhood has no restaurants
+     * @throws IllegalArgumentException if neighborhood is null or blank
+     */
     public Map<String, List<RestaurantSummary>> getBestRestaurantsByCuisine(String neighborhood) {
         Map<String, List<RestaurantSummary>> results = new TreeMap<>();
         Map<String, Double> bestRatings = new TreeMap<>();
@@ -98,8 +119,21 @@ public class RestaurantProcessor {
         return results;
     }
 
-    // Part 2.1, Feature 3: Neighborhood report.
-    // Returns an empty Optional when the neighborhood has no restaurants.
+    /**
+     * Builds a summary report (counts and averages) for one neighborhood.
+     * Restaurants whose rating or price level cannot be read are left out.
+     *
+     * <p><b>Feature:</b> Part 2.1, Feature 3 (Neighborhood Report).
+     *
+     * @param neighborhood the neighborhood to report on; case is ignored
+     * @return the report: number of restaurants, average review rating, average
+     *         inspection score (null if no restaurant has a score), average price
+     *         level, and every most-common cuisine; an empty Optional if the
+     *         neighborhood has no restaurants
+     * @throws IllegalArgumentException if neighborhood is null or blank
+     * @throws IllegalStateException    if a stored inspection score is not a
+     *                                  real, non-negative number
+     */
     public Optional<NeighborhoodReport> getNeighborhoodReport(String neighborhood) {
         List<RestaurantSummary> restaurants = getReadableRestaurantsInNeighborhood(neighborhood);
         if (restaurants.isEmpty()) {
@@ -141,7 +175,19 @@ public class RestaurantProcessor {
                 priceTotal / restaurants.size(), mostCommonCuisines));
     }
 
-    // Part 2.1, Feature 4: Restaurants at or below a price level.
+    /**
+     * Lists the restaurants in a neighborhood that cost at most maxPrice.
+     * Restaurants whose rating or price level cannot be read are left out.
+     *
+     * <p><b>Feature:</b> Part 2.1, Feature 4 (Restaurants by Price Level).
+     *
+     * @param neighborhood the neighborhood to search; case is ignored
+     * @param maxPrice     the highest price level to include, 1 to 4
+     * @return the matching restaurants, highest price level first;
+     *         an empty list if none qualify
+     * @throws IllegalArgumentException if neighborhood is null or blank,
+     *                                  or maxPrice is outside 1 to 4
+     */
     public List<RestaurantSummary> getRestaurantsByPrice(String neighborhood, int maxPrice) {
         if (maxPrice < MIN_PRICE_LEVEL || maxPrice > MAX_PRICE_LEVEL) {
             throw new IllegalArgumentException("Price level must be between 1 and 4.");
@@ -160,7 +206,27 @@ public class RestaurantProcessor {
         return results;
     }
 
-    // Part 2.1, Feature 5: Up to N restaurants meeting rating and inspection requirements.
+    /**
+     * Returns up to N restaurants in a neighborhood that meet a minimum
+     * review rating AND a minimum inspection grade.
+     * Grade order is A &gt; B &gt; C; restaurants graded Z, pending or with no
+     * grade never qualify. Restaurants whose rating or price level cannot be
+     * read are left out.
+     *
+     * <p><b>Feature:</b> Part 2.1, Feature 5 (Top N Restaurants by Inspection Grade and Rating).
+     *
+     * @param neighborhood the neighborhood to search; case is ignored
+     * @param minRating    the lowest review rating to include, 0 to 5
+     * @param minGrade     the lowest inspection grade to include: "A", "B" or "C"
+     *                     (case ignored)
+     * @param limit        the most restaurants to return; must be positive
+     * @return at most limit qualifying restaurants, in neighborhood-list order;
+     *         an empty list if none qualify
+     * @throws IllegalArgumentException if neighborhood is null or blank,
+     *                                  minRating is NaN or outside 0 to 5,
+     *                                  minGrade is not A, B or C,
+     *                                  or limit is 0 or negative
+     */
     public List<RestaurantSummary> getTopRestaurants(
             String neighborhood, double minRating, String minGrade, int limit) {
         if (Double.isNaN(minRating) || minRating < MIN_RATING || minRating > MAX_RATING) {
@@ -188,7 +254,18 @@ public class RestaurantProcessor {
         return results;
     }
 
-    // Part 2.1, Feature 6: Restaurants by cuisine, grouped by neighborhood.
+    /**
+     * Finds every restaurant with a given cuisine, grouped by neighborhood.
+     * A restaurant whose zip code is not in nyc-zip-codes.csv is left out.
+     *
+     * <p><b>Feature:</b> Part 2.1, Feature 6 (Restaurants by Cuisine).
+     *
+     * @param cuisine the cuisine type to match; case is ignored
+     * @return a map from neighborhood (lowercase, sorted A to Z) to its
+     *         restaurants, sorted A to Z by name (case ignored);
+     *         an empty map if no restaurant has that cuisine
+     * @throws IllegalArgumentException if cuisine is null or blank
+     */
     public Map<String, List<RestaurantSummary>> getRestaurantsByCuisine(String cuisine) {
         requireNonBlank(cuisine, "Cuisine");
         Map<String, List<RestaurantSummary>> results = new TreeMap<>();
@@ -214,11 +291,18 @@ public class RestaurantProcessor {
     }
 
     /**
-     * Returns the restaurants in the neighborhood whose stored review rating and
-     * price level can be read as numbers. Some rows in ratings.csv are read with
+     * Same as getRestaurantsInNeighborhood, minus restaurants whose
+     * rating or price level can't be read as a number.
+     * Some rows in ratings.csv are read with
      * their columns shifted (a quoted value such as "Juice, Smoothies, Fruit Salads"
      * contains commas), so their rating ends up as text like "Smoothies". Features
      * 2-5 leave those restaurants out instead of failing for the whole neighborhood.
+     *
+     * <p><b>Feature:</b> Part 2.1, Features 2 (Best Restaurants by Cuisine in Neighborhood), 3 (Neighborhood Report), 4 (Restaurants by Price Level) and 5 (Top N Restaurants by Inspection Grade and Rating).
+     *
+     * @param neighborhood the neighborhood to search; case is ignored
+     * @return the readable restaurants, sorted A to Z by name (case ignored)
+     * @throws IllegalArgumentException if neighborhood is null or blank
      */
     private List<RestaurantSummary> getReadableRestaurantsInNeighborhood(String neighborhood) {
         List<RestaurantSummary> readable = new ArrayList<>();
@@ -230,7 +314,15 @@ public class RestaurantProcessor {
         return readable;
     }
 
-    /** Returns true if the rating (0 to 5) and price level (1 to 4) are both valid numbers. */
+    /**
+     * Checks whether a restaurant's rating and price level are usable numbers.
+     *
+     * <p><b>Feature:</b> Part 2.1, Features 2 (Best Restaurants by Cuisine in Neighborhood), 3 (Neighborhood Report), 4 (Restaurants by Price Level) and 5 (Top N Restaurants by Inspection Grade and Rating). (through getReadableRestaurantsInNeighborhood)
+     *
+     * @param restaurant the restaurant to check
+     * @return true if the rating is a number from 0 to 5 and the price level is
+     *         a whole number from 1 to 4; false otherwise
+     */
     private static boolean hasReadableRatingAndPrice(RestaurantSummary restaurant) {
         try {
             parseRating(restaurant.rating);
@@ -241,6 +333,15 @@ public class RestaurantProcessor {
         }
     }
 
+    /**
+     * Turns an inspection grade into a number so grades can be compared.
+     *
+     * <p><b>Feature:</b> Part 2.1, Feature 5 (Top N Restaurants by Inspection Grade and Rating).
+     *
+     * @param grade the grade letter; case is ignored
+     * @return 3 for A, 2 for B, 1 for C, and -1 for anything else
+     *         (Z, pending, blank or null)
+     */
     private static int gradeRank(String grade) {
         if (sameText(grade, "A")) {
             return 3;
@@ -255,8 +356,15 @@ public class RestaurantProcessor {
     }
 
     /**
-     * Returns the inspection score as a number. A score has no upper limit,
-     * but it must be a real, non-negative number.
+     * Reads a stored inspection score as a double.
+     * A score has no upper limit, but it must be a real, non-negative number.
+     *
+     * <p><b>Feature:</b> Part 2.1, Feature 3 (Neighborhood Report).
+     *
+     * @param value the score text from the data, e.g. "13"
+     * @return the score as a double
+     * @throws IllegalStateException if value is not a number, is NaN or
+     *                               infinite, or is negative
      */
     private static double parseInspectionScore(String value) {
         double score;
@@ -274,7 +382,16 @@ public class RestaurantProcessor {
         return score;
     }
 
-    /** Reads a stored price level ("1" to "4") as an int. */
+    /**
+     * Reads a stored price level ("1" to "4") as an int.
+     *
+     * <p><b>Feature:</b> Part 2.1, Features 3 (Neighborhood Report) and 4 (Restaurants by Price Level). Also used by hasReadableRatingAndPrice (Features 2 to 5).
+     *
+     * @param value the price-level text from the data
+     * @return the price level, 1 to 4
+     * @throws IllegalStateException if value is null, not a whole number,
+     *                               or outside 1 to 4
+     */
     private static int parsePriceLevel(String value) {
         if (value == null) {
             throw new IllegalStateException("Price level is missing.");
@@ -291,7 +408,16 @@ public class RestaurantProcessor {
         return price;
     }
 
-    /** Reads a stored review rating ("0" to "5") as a double. */
+    /**
+     * Reads a stored review rating ("0" to "5") as a double.
+     *
+     * <p><b>Feature:</b> Part 2.1, Features 2 (Best Restaurants by Cuisine in Neighborhood), 3 (Neighborhood Report) and 5 (Top N Restaurants by Inspection Grade and Rating). Also used by hasReadableRatingAndPrice (Features 2 to 5).
+     *
+     * @param value the rating text from the data
+     * @return the rating, 0 to 5
+     * @throws IllegalStateException if value is null, not a number, NaN,
+     *                               or outside 0 to 5
+     */
     private static double parseRating(String value) {
         if (value == null) {
             throw new IllegalStateException("Review rating is missing.");
