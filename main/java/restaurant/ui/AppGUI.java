@@ -59,6 +59,7 @@ public class AppGUI extends JFrame {
         addFeature(names, "Best by Cuisine", buildBestByCuisineView());
         addFeature(names, "Neighborhood Report", buildReportView());
         addFeature(names, "Restaurants by Price", buildPriceView());
+        addFeature(names, "Top N Restaurants", buildTopNView());
 
         JList<String> sidebar = buildSidebar(names);
 
@@ -274,6 +275,37 @@ public class AppGUI extends JFrame {
         return v;
     }
 
+    private FeatureView buildTopNView() {
+        FeatureView v = new FeatureView("Top N Restaurants by Grade and Rating",
+                "Up to N restaurants with at least the given review rating and inspection grade.",
+                SUMMARY_COLUMNS);
+        JTextField neighborhood = v.addField("Neighborhood");
+        JTextField rating = v.addField("Min review rating (0-5.0)");
+        JTextField grade = v.addField("Min inspection grade (A, B, C)");
+        JTextField count = v.addField("Number of restaurants (N)");
+        v.onSearch(() -> {
+            String n = required(v, neighborhood, "enter a neighborhood name");
+            if (n == null) {
+                return;
+            }
+            Double r = ratingInRange(v, rating);
+            if (r == null) {
+                return;
+            }
+            String g = gradeValue(v, grade);
+            if (g == null) {
+                return;
+            }
+            Integer limit = intInRange(v, count, 1, Integer.MAX_VALUE,
+                    "number of restaurants must be a positive whole number");
+            if (limit == null) {
+                return;
+            }
+            showSummaries(v, processor.getTopRestaurants(n, r, g, limit), NO_RESTAURANTS);
+        });
+        return v;
+    }
+
     // -------------------------------------------------------------- input checks
 
     /** Returns the trimmed text, or null (after flagging the field) if it is blank. */
@@ -298,6 +330,29 @@ public class AppGUI extends JFrame {
             // falls through to the invalid case
         }
         v.showInvalid(field, hint);
+        return null;
+    }
+
+    /** Returns a review rating in [0, 5.0], or null (after flagging the field) if invalid. */
+    private static Double ratingInRange(FeatureView v, JTextField field) {
+        String text = field.getText().trim();
+        if (text.matches("\\d+(\\.\\d+)?|\\.\\d+")) {
+            double value = Double.parseDouble(text);
+            if (value <= 5.0) {
+                return value;
+            }
+        }
+        v.showInvalid(field, "review rating must be a number from 0 to 5.0");
+        return null;
+    }
+
+    /** Returns "A", "B" or "C", or null (after flagging the field) if invalid. */
+    private static String gradeValue(FeatureView v, JTextField field) {
+        String text = field.getText().trim().toUpperCase();
+        if (text.equals("A") || text.equals("B") || text.equals("C")) {
+            return text;
+        }
+        v.showInvalid(field, "inspection grade must be A, B, or C");
         return null;
     }
 
