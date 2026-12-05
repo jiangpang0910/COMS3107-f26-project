@@ -58,6 +58,7 @@ public class AppGUI extends JFrame {
         addFeature(names, "Neighborhood & Cuisine", buildNeighborhoodCuisineView());
         addFeature(names, "Best by Cuisine", buildBestByCuisineView());
         addFeature(names, "Neighborhood Report", buildReportView());
+        addFeature(names, "Restaurants by Price", buildPriceView());
 
         JList<String> sidebar = buildSidebar(names);
 
@@ -254,6 +255,26 @@ public class AppGUI extends JFrame {
         return v;
     }
 
+    private FeatureView buildPriceView() {
+        FeatureView v = new FeatureView("Restaurants by Price Level",
+                "Restaurants in a neighborhood at or below a price level, most expensive first.",
+                SUMMARY_COLUMNS);
+        JTextField neighborhood = v.addField("Neighborhood");
+        JTextField price = v.addField("Max price level (1-4)");
+        v.onSearch(() -> {
+            String n = required(v, neighborhood, "enter a neighborhood name");
+            if (n == null) {
+                return;
+            }
+            Integer p = intInRange(v, price, 1, 4, "price level must be a whole number from 1 to 4");
+            if (p == null) {
+                return;
+            }
+            showSummaries(v, processor.getRestaurantsByPrice(n, p), NO_RESTAURANTS);
+        });
+        return v;
+    }
+
     // -------------------------------------------------------------- input checks
 
     /** Returns the trimmed text, or null (after flagging the field) if it is blank. */
@@ -264,6 +285,21 @@ public class AppGUI extends JFrame {
             return null;
         }
         return text;
+    }
+
+    /** Returns the int in [min, max], or null (after flagging the field) if invalid. */
+    private static Integer intInRange(FeatureView v, JTextField field, int min, int max, String hint) {
+        String text = field.getText().trim();
+        try {
+            int value = Integer.parseInt(text);
+            if (value >= min && value <= max) {
+                return value;
+            }
+        } catch (NumberFormatException ignored) {
+            // falls through to the invalid case
+        }
+        v.showInvalid(field, hint);
+        return null;
     }
 
     // ------------------------------------------------------------------- results
