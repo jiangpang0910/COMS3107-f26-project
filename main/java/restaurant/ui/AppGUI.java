@@ -53,6 +53,7 @@ public class AppGUI extends JFrame {
         addFeature(names, "Inspection for Restaurant", buildInspectionView());
         addFeature(names, "Restaurant Info", buildRestaurantInfoView());
         addFeature(names, "Restaurants in Neighborhood", buildNeighborhoodView());
+        addFeature(names, "Neighborhood & Cuisine", buildNeighborhoodCuisineView());
 
         JList<String> sidebar = buildSidebar(names);
 
@@ -174,6 +175,27 @@ public class AppGUI extends JFrame {
                 return;
             }
             showSummaries(v, processor.getRestaurantsInNeighborhood(n), NO_DATA);
+        });
+        return v;
+    }
+
+    // --------------------------------------------------------------- new features
+
+    private FeatureView buildNeighborhoodCuisineView() {
+        FeatureView v = new FeatureView("Search by Neighborhood and Cuisine",
+                "Find restaurants of one cuisine in a neighborhood, sorted by name.", SUMMARY_COLUMNS);
+        JTextField neighborhood = v.addField("Neighborhood");
+        JTextField cuisine = v.addField("Cuisine");
+        v.onSearch(() -> {
+            String n = required(v, neighborhood, "enter a neighborhood name");
+            if (n == null) {
+                return;
+            }
+            String c = required(v, cuisine, "enter a cuisine type");
+            if (c == null) {
+                return;
+            }
+            showSummaries(v, processor.getRestaurantsByNeighborhoodAndCuisine(n, c), NO_RESTAURANTS);
         });
         return v;
     }
