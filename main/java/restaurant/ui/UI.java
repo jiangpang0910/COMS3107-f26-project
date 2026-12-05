@@ -17,6 +17,15 @@ public class UI {
         this.processor = rp;
     }
 
+    /**
+     * Menu option 1: asks for a restaurant name and prints its inspection.
+     * Prints "Invalid selection" if the name is blank and "No data found"
+     * if no inspection matches; the name is case-insensitive.
+     *
+     * <p><b>Feature:</b> Part 1, option 1 (Show inspection for restaurant).
+     *
+     * @param scanner reads the user's input from the console
+     */
     public void doInspectionForRestaurant(Scanner scanner){
         System.out.println("Enter a restaurant name: ");
         String name = scanner.nextLine().trim();
@@ -32,6 +41,16 @@ public class UI {
         System.out.println(inspection.get());
     }
 
+    /**
+     * Menu option 2: asks for a restaurant name and prints its summary
+     * (cuisine, rating, price level, inspection grade).
+     * Prints "Invalid selection" if the name is blank and "No data found"
+     * if no restaurant matches; the name is case-insensitive.
+     *
+     * <p><b>Feature:</b> Part 1, option 2 (Show restaurant info).
+     *
+     * @param scanner reads the user's input from the console
+     */
     public void doRestaurantInfo(Scanner scanner){
         System.out.println("Enter a restaurant name: ");
         String name = scanner.nextLine().trim();
@@ -48,6 +67,15 @@ public class UI {
         System.out.println(summary.get());
     }
 
+    /**
+     * Menu option 3: asks for a neighborhood and prints every restaurant in it.
+     * Prints "Invalid selection" if the name is blank and "No data found"
+     * if the neighborhood has no restaurants; the name is case-insensitive.
+     *
+     * <p><b>Feature:</b> Part 1, option 3 (Get restaurants in neighborhood).
+     *
+     * @param scanner reads the user's input from the console
+     */
     public void doRestaurantsInNeighborhood(Scanner scanner){
         System.out.println("Enter a neighborhood name: ");
         String name = scanner.nextLine().trim();
@@ -63,7 +91,16 @@ public class UI {
         list.forEach(r -> System.out.println(r));
     }
 
-    // Part 2, Feature 1: Search by neighborhood and cuisine.
+    /**
+     * Menu option 4: asks for a neighborhood and a cuisine,
+     * then prints the matching restaurants A to Z by name.
+     * Prints "Invalid selection" if either input is blank and
+     * "No restaurants found" if nothing matches.
+     *
+     * <p><b>Feature:</b> Part 2.1, Feature 1 (Search by Neighborhood and Cuisine).
+     *
+     * @param scanner reads the user's input from the console
+     */
     public void doSearchByNeighborhoodAndCuisine(Scanner scanner){
         System.out.println("Enter a neighborhood name: ");
         String neighborhood = scanner.nextLine().trim();
@@ -88,7 +125,16 @@ public class UI {
         }
     }
 
-    // Part 2, Feature 2: Best restaurants for each cuisine in a neighborhood.
+    /**
+     * Menu option 5: asks for a neighborhood, then prints the
+     * highest-rated restaurant(s) under a heading for each cuisine.
+     * Prints "Invalid selection" if the neighborhood is blank and
+     * "No restaurants found" if it has no restaurants.
+     *
+     * <p><b>Feature:</b> Part 2.1, Feature 2 (Best Restaurants by Cuisine in Neighborhood).
+     *
+     * @param scanner reads the user's input from the console
+     */
     public void doBestRestaurantsByCuisine(Scanner scanner){
         System.out.println("Enter a neighborhood name: ");
         String neighborhood = scanner.nextLine().trim();
@@ -110,7 +156,17 @@ public class UI {
         }
     }
 
-    // Part 2, Feature 3: Neighborhood report.
+    /**
+     * Menu option 6: asks for a neighborhood, then prints its
+     * report: restaurant count, average rating, average inspection score
+     * ("N/A" if none), average price level and most common cuisine(s).
+     * Prints "Invalid selection" if the neighborhood is blank and
+     * "No restaurants found" if it has no restaurants.
+     *
+     * <p><b>Feature:</b> Part 2.1, Feature 3 (Neighborhood Report).
+     *
+     * @param scanner reads the user's input from the console
+     */
     public void doNeighborhoodReport(Scanner scanner){
         System.out.println("Enter a neighborhood name: ");
         String neighborhood = scanner.nextLine().trim();
@@ -140,7 +196,17 @@ public class UI {
         System.out.println("Most common cuisine(s): " + String.join(", ", cuisines));
     }
 
-    // Part 2, Feature 4: Restaurants at or below a price level.
+    /**
+     * Menu option 7: asks for a neighborhood and a price level
+     * (1 to 4), then prints restaurants at or below that level, most expensive first.
+     * Re-asks with "Invalid selection" until the price level is a whole number
+     * from 1 to 4. Prints "Invalid selection" if the neighborhood is blank and
+     * "No restaurants found" if nothing qualifies.
+     *
+     * <p><b>Feature:</b> Part 2.1, Feature 4 (Restaurants by Price Level).
+     *
+     * @param scanner reads the user's input from the console
+     */
     public void doRestaurantsByPrice(Scanner scanner){
         System.out.println("Enter a neighborhood name: ");
         String neighborhood = scanner.nextLine().trim();
@@ -175,7 +241,18 @@ public class UI {
         }
     }
 
-    // Part 2, Feature 5: Top N restaurants by inspection grade and review rating.
+    /**
+     * Menu option 8: asks for a neighborhood, a minimum rating,
+     * a minimum grade and N, then prints up to N restaurants that meet both minimums.
+     * Re-asks with "Invalid selection" until the rating is a number from 0 to 5,
+     * the grade is A, B or C (any case), and N is a positive whole number.
+     * Prints "Invalid selection" if the neighborhood is blank and
+     * "No restaurants found" if nothing qualifies.
+     *
+     * <p><b>Feature:</b> Part 2.1, Feature 5 (Top N Restaurants by Inspection Grade and Rating).
+     *
+     * @param scanner reads the user's input from the console
+     */
     public void doTopRestaurants(Scanner scanner){
         System.out.println("Enter a neighborhood name: ");
         String neighborhood = scanner.nextLine().trim();
@@ -238,7 +315,17 @@ public class UI {
         }
     }
 
-    // Part 2, Feature 6: Restaurants with a cuisine, grouped by neighborhood.
+    /**
+     * Menu option 9: asks for a cuisine, then prints its
+     * restaurants under a heading for each neighborhood; neighborhoods and the
+     * restaurants in each are sorted A to Z.
+     * Prints "Invalid selection" if the cuisine is blank and
+     * "No restaurants found" if no restaurant has that cuisine.
+     *
+     * <p><b>Feature:</b> Part 2.1, Feature 6 (Restaurants by Cuisine).
+     *
+     * @param scanner reads the user's input from the console
+     */
     public void doRestaurantsByCuisine(Scanner scanner){
         System.out.println("Enter a cuisine type: ");
         String cuisine = scanner.nextLine().trim();
@@ -261,12 +348,18 @@ public class UI {
     }
 
     /**
-     * Makes the first letter of each word uppercase, e.g. "central harlem" becomes
+     * Capitalizes the first letter of each word for display.
+     * For example "central harlem" becomes
      * "Central Harlem" and "asian/asian fusion" becomes "Asian/Asian Fusion".
      * A new word starts after any character that is not a letter or an apostrophe,
      * so "hell's kitchen" becomes "Hell's Kitchen", not "Hell'S Kitchen".
      * The processor lowercases names so matching ignores case; this only makes
      * them look nicer when printed.
+     *
+     * <p><b>Feature:</b> Part 2.1, Features 2 (Best Restaurants by Cuisine in Neighborhood), 3 (Neighborhood Report) and 6 (Restaurants by Cuisine). Used to display cuisine and neighborhood names.
+     *
+     * @param text the text to capitalize, e.g. "central harlem"
+     * @return the same text with each word's first letter in uppercase
      */
     private static String capitalizeWords(String text) {
         StringBuilder result = new StringBuilder();
@@ -283,6 +376,11 @@ public class UI {
         return result.toString();
     }
 
+    /**
+     * Prints the main menu: options 1 to 9 and 0 to exit.
+     *
+     * <p><b>Feature:</b> All features: Part 1 options 1 to 3 and Part 2.1 Features 1 to 6.
+     */
     public void showMenu(){
         System.out.println("1: Show inspection for restaurant\n"
                 + "2: Show restaurant info\n"
@@ -296,6 +394,15 @@ public class UI {
                 + "0: Exit");
     }
 
+    /**
+     * Runs the main menu loop until the user enters 0.
+     * Shows the menu, reads an option and calls the matching do... method.
+     * Anything other than 0 to 9 prints "Invalid selection" and shows the menu
+     * again. An IllegalArgumentException or IllegalStateException from a feature
+     * is printed as "Error: ..." instead of ending the program.
+     *
+     * <p><b>Feature:</b> All features: Part 1 options 1 to 3 and Part 2.1 Features 1 to 6.
+     */
     public void start() {
 
         Scanner scanner = new Scanner(System.in);
