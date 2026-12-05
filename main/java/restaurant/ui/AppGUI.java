@@ -60,6 +60,7 @@ public class AppGUI extends JFrame {
         addFeature(names, "Neighborhood Report", buildReportView());
         addFeature(names, "Restaurants by Price", buildPriceView());
         addFeature(names, "Top N Restaurants", buildTopNView());
+        addFeature(names, "Restaurants by Cuisine", buildByCuisineView());
 
         JList<String> sidebar = buildSidebar(names);
 
@@ -302,6 +303,21 @@ public class AppGUI extends JFrame {
                 return;
             }
             showSummaries(v, processor.getTopRestaurants(n, r, g, limit), NO_RESTAURANTS);
+        });
+        return v;
+    }
+
+    private FeatureView buildByCuisineView() {
+        FeatureView v = new FeatureView("Restaurants by Cuisine",
+                "Every restaurant of a cuisine, grouped by neighborhood (both sorted alphabetically).",
+                withGroupColumn("Neighborhood"));
+        JTextField cuisine = v.addField("Cuisine");
+        v.onSearch(() -> {
+            String c = required(v, cuisine, "enter a cuisine type");
+            if (c == null) {
+                return;
+            }
+            showGrouped(v, processor.getRestaurantsByCuisine(c), "neighborhood", "neighborhoods");
         });
         return v;
     }
