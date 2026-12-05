@@ -14,6 +14,7 @@ import javax.swing.table.TableColumn;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -54,6 +55,7 @@ public class AppGUI extends JFrame {
         addFeature(names, "Restaurant Info", buildRestaurantInfoView());
         addFeature(names, "Restaurants in Neighborhood", buildNeighborhoodView());
         addFeature(names, "Neighborhood & Cuisine", buildNeighborhoodCuisineView());
+        addFeature(names, "Best by Cuisine", buildBestByCuisineView());
 
         JList<String> sidebar = buildSidebar(names);
 
@@ -200,6 +202,21 @@ public class AppGUI extends JFrame {
         return v;
     }
 
+    private FeatureView buildBestByCuisineView() {
+        FeatureView v = new FeatureView("Best Restaurants by Cuisine",
+                "For each cuisine in a neighborhood, show the highest-rated restaurant(s).",
+                withGroupColumn("Cuisine"));
+        JTextField neighborhood = v.addField("Neighborhood");
+        v.onSearch(() -> {
+            String n = required(v, neighborhood, "enter a neighborhood name");
+            if (n == null) {
+                return;
+            }
+            showGrouped(v, processor.getBestRestaurantsByCuisine(n), "cuisine", "cuisines");
+        });
+        return v;
+    }
+
     // -------------------------------------------------------------- input checks
 
     /** Returns the trimmed text, or null (after flagging the field) if it is blank. */
@@ -227,6 +244,35 @@ public class AppGUI extends JFrame {
         v.showFound(countLabel(summaries.size()));
     }
 
+    private static void showGrouped(FeatureView v, Map<String, List<RestaurantSummary>> groups,
+                                    String groupNoun, String groupNounPlural) {
+        if (groups == null || groups.isEmpty()) {
+            v.showEmpty(NO_RESTAURANTS);
+            return;
+        }
+        List<Object[]> rows = new ArrayList<>();
+        int total = 0;
+        for (Map.Entry<String, List<RestaurantSummary>> group : groups.entrySet()) {
+            boolean first = true;
+            for (RestaurantSummary s : group.getValue()) {
+                Object[] summary = summaryRow(s);
+                Object[] row = new Object[summary.length + 1];
+                row[0] = first ? titleCase(group.getKey()) : "";
+                System.arraycopy(summary, 0, row, 1, summary.length);
+                rows.add(row);
+                first = false;
+                total++;
+            }
+        }
+        if (total == 0) {
+            v.showEmpty(NO_RESTAURANTS);
+            return;
+        }
+        v.showRows(rows);
+        v.showFound(countLabel(total) + " in " + groups.size() + " "
+                + (groups.size() == 1 ? groupNoun : groupNounPlural));
+    }
+
     private static Object[] summaryRow(RestaurantSummary s) {
         return new Object[]{s.restaurant, s.street, s.zip, s.cuisine,
                 s.rating, s.priceLevel, s.inspectionGrade, s.inspectionScore};
@@ -234,6 +280,24 @@ public class AppGUI extends JFrame {
 
     private static String countLabel(int count) {
         return count + (count == 1 ? " restaurant found" : " restaurants found");
+    }
+
+    private static String[] withGroupColumn(String groupName) {
+        String[] columns = new String[SUMMARY_COLUMNS.length + 1];
+        columns[0] = groupName;
+        System.arraycopy(SUMMARY_COLUMNS, 0, columns, 1, SUMMARY_COLUMNS.length);
+        return columns;
+    }
+
+    /** "central harlem" -> "Central Harlem"; only used for display. */
+    private static String titleCase(String text) {
+        StringBuilder out = new StringBuilder(text.length());
+        boolean capitalizeNext = true;
+        for (char ch : text.toCharArray()) {
+            out.append(capitalizeNext ? Character.toUpperCase(ch) : ch);
+            capitalizeNext = !Character.isLetterOrDigit(ch) && ch != '\'';
+        }
+        return out.toString();
     }
 
     private static int preferredWidth(String column) {
