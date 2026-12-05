@@ -1,6 +1,7 @@
 package restaurant.ui;
 
 import restaurant.common.Inspection;
+import restaurant.common.NeighborhoodReport;
 import restaurant.common.RestaurantSummary;
 import restaurant.data.InspectionReader;
 import restaurant.data.RatingReader;
@@ -56,6 +57,7 @@ public class AppGUI extends JFrame {
         addFeature(names, "Restaurants in Neighborhood", buildNeighborhoodView());
         addFeature(names, "Neighborhood & Cuisine", buildNeighborhoodCuisineView());
         addFeature(names, "Best by Cuisine", buildBestByCuisineView());
+        addFeature(names, "Neighborhood Report", buildReportView());
 
         JList<String> sidebar = buildSidebar(names);
 
@@ -213,6 +215,40 @@ public class AppGUI extends JFrame {
                 return;
             }
             showGrouped(v, processor.getBestRestaurantsByCuisine(n), "cuisine", "cuisines");
+        });
+        return v;
+    }
+
+    private FeatureView buildReportView() {
+        FeatureView v = new FeatureView("Neighborhood Report",
+                "Summary statistics for the restaurants in a neighborhood.",
+                new String[]{"Metric", "Value"});
+        JTextField neighborhood = v.addField("Neighborhood");
+        v.onSearch(() -> {
+            String n = required(v, neighborhood, "enter a neighborhood name");
+            if (n == null) {
+                return;
+            }
+            NeighborhoodReport report = processor.getNeighborhoodReport(n);
+            if (report == null) {
+                v.showEmpty(NO_RESTAURANTS);
+                return;
+            }
+            List<String> cuisines = new ArrayList<>();
+            for (String cuisine : report.mostCommonCuisines) {
+                cuisines.add(titleCase(cuisine));
+            }
+            String score = report.averageInspectionScore == null
+                    ? "N/A" : String.format("%.2f", report.averageInspectionScore);
+            List<Object[]> rows = new ArrayList<>();
+            rows.add(new Object[]{"Number of restaurants", report.restaurantCount});
+            rows.add(new Object[]{"Average review rating", String.format("%.2f", report.averageRating)});
+            rows.add(new Object[]{"Average inspection score", score});
+            rows.add(new Object[]{"Average price level", String.format("%.2f", report.averagePriceLevel)});
+            rows.add(new Object[]{cuisines.size() == 1 ? "Most common cuisine" : "Most common cuisines",
+                    String.join(", ", cuisines)});
+            v.showRows(rows);
+            v.showFound("Report for " + titleCase(n));
         });
         return v;
     }
