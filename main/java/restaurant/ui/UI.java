@@ -262,8 +262,11 @@ public class UI {
 
     /**
      * Makes the first letter of each word uppercase, e.g. "central harlem" becomes
-     * "Central Harlem". The processor lowercases names so matching ignores case;
-     * this only makes them look nicer when printed.
+     * "Central Harlem" and "asian/asian fusion" becomes "Asian/Asian Fusion".
+     * A new word starts after any character that is not a letter or an apostrophe,
+     * so "hell's kitchen" becomes "Hell's Kitchen", not "Hell'S Kitchen".
+     * The processor lowercases names so matching ignores case; this only makes
+     * them look nicer when printed.
      */
     private static String capitalizeWords(String text) {
         StringBuilder result = new StringBuilder();
@@ -275,7 +278,7 @@ public class UI {
             } else {
                 result.append(c);
             }
-            startOfWord = (c == ' ');
+            startOfWord = !Character.isLetter(c) && c != '\'';
         }
         return result.toString();
     }
