@@ -9,6 +9,12 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for RestaurantProcessor.getRestaurantsByCuisine (Feature 6):
+ * grouping and A-to-Z sorting of neighborhoods and restaurants, an unknown
+ * cuisine, and blank input.
+ * Uses Part2TestData's mock readers instead of the real CSV files.
+ */
 class GetRestaurantsByCuisineTest {
     private final RestaurantProcessor processor = Part2TestData.processor();
 

@@ -7,6 +7,12 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for RestaurantProcessor.getRestaurantsByPrice (Feature 4):
+ * the price limit and sort order, the 1 and 4 boundaries, no matches,
+ * out-of-range limits, blank input, and every kind of unreadable price level.
+ * Uses Part2TestData's mock readers instead of the real CSV files.
+ */
 class GetRestaurantsByPriceTest {
     private final RestaurantProcessor processor = Part2TestData.processor();
 

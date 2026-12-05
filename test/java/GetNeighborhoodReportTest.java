@@ -10,6 +10,12 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for RestaurantProcessor.getNeighborhoodReport (Feature 3):
+ * the averages and counts, tied most-common cuisines, missing inspection scores,
+ * empty results, blank input, and every kind of unreadable rating, price or score.
+ * Uses Part2TestData's mock readers instead of the real CSV files.
+ */
 class GetNeighborhoodReportTest {
     @Test
     void calculatesAveragesAndCountsAcrossAllNeighborhoodZips() {

@@ -7,6 +7,12 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for RestaurantProcessor.getTopRestaurants (Feature 5):
+ * both thresholds, grades Z/pending/missing, the N limit, no matches,
+ * and invalid rating, grade, N and neighborhood input.
+ * Uses Part2TestData's mock readers instead of the real CSV files.
+ */
 class GetTopRestaurantsTest {
     private final RestaurantProcessor processor = Part2TestData.processor();
 

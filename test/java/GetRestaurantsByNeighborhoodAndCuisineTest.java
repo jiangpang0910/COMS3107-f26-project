@@ -5,6 +5,11 @@ import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for RestaurantProcessor.getRestaurantsByNeighborhoodAndCuisine (Feature 1):
+ * matching both fields, case-insensitive A-to-Z sorting, no matches, and blank input.
+ * Uses Part2TestData's mock readers instead of the real CSV files.
+ */
 class GetRestaurantsByNeighborhoodAndCuisineTest {
     private final RestaurantProcessor processor = Part2TestData.processor();
 

@@ -9,6 +9,12 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for RestaurantProcessor.getBestRestaurantsByCuisine (Feature 2):
+ * ties for the top rating, replacing an earlier best, an unknown neighborhood,
+ * blank input, and skipping unreadable ratings.
+ * Uses Part2TestData's mock readers instead of the real CSV files.
+ */
 class GetBestRestaurantsByCuisineTest {
     private final RestaurantProcessor processor = Part2TestData.processor();
 
