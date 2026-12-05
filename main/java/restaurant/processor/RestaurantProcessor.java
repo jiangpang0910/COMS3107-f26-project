@@ -1,7 +1,6 @@
 package restaurant.processor;
 
 import java.util.*;
-import java.util.function.Function;
 import restaurant.common.Inspection;
 import restaurant.common.*;
 import restaurant.data.*;
@@ -87,7 +86,7 @@ public class RestaurantProcessor {
         Map<String, Double> bestRatings = new TreeMap<>();
         for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
             String cuisine = restaurant.cuisine.trim().toLowerCase();
-            double rating = readNumeric(restaurant.rating, "Review rating", MIN_RATING, MAX_RATING, Double::parseDouble);
+            double rating = parseRating(restaurant.rating);
             if (!bestRatings.containsKey(cuisine) || rating > bestRatings.get(cuisine)) {
                 bestRatings.put(cuisine, rating);
                 results.put(cuisine, new ArrayList<>());
@@ -113,8 +112,8 @@ public class RestaurantProcessor {
         Map<String, Integer> cuisineCounts = new TreeMap<>();
         int highestCount = 0;
         for (RestaurantSummary restaurant : restaurants) {
-            ratingTotal += readNumeric(restaurant.rating, "Review rating", MIN_RATING, MAX_RATING, Double::parseDouble);
-            priceTotal += readNumeric(restaurant.priceLevel, "Price level", MIN_PRICE_LEVEL, MAX_PRICE_LEVEL, Integer::parseInt);
+            ratingTotal += parseRating(restaurant.rating);
+            priceTotal += parsePriceLevel(restaurant.priceLevel);
             String score = restaurant.inspectionScore;
             if (score != null && !score.isBlank() && !sameText(score, "N/A")) {
                 scoreTotal += parseInspectionScore(score);
@@ -148,13 +147,13 @@ public class RestaurantProcessor {
         }
         List<RestaurantSummary> results = new ArrayList<>();
         for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
-            if (readNumeric(restaurant.priceLevel, "Price level", MIN_PRICE_LEVEL, MAX_PRICE_LEVEL, Integer::parseInt) <= maxPrice) {
+            if (parsePriceLevel(restaurant.priceLevel) <= maxPrice) {
                 results.add(restaurant);
             }
         }
         results.sort((first, second) -> {
-            int firstPrice = readNumeric(first.priceLevel, "Price level", MIN_PRICE_LEVEL, MAX_PRICE_LEVEL, Integer::parseInt);
-            int secondPrice = readNumeric(second.priceLevel, "Price level", MIN_PRICE_LEVEL, MAX_PRICE_LEVEL, Integer::parseInt);
+            int firstPrice = parsePriceLevel(first.priceLevel);
+            int secondPrice = parsePriceLevel(second.priceLevel);
             return Integer.compare(secondPrice, firstPrice);
         });
         return results;
@@ -178,7 +177,7 @@ public class RestaurantProcessor {
         for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
             int grade = gradeRank(restaurant.inspectionGrade);
             if (grade >= requiredGrade &&
-                    readNumeric(restaurant.rating, "Review rating", MIN_RATING, MAX_RATING, Double::parseDouble) >= minRating) {
+                    parseRating(restaurant.rating) >= minRating) {
                 results.add(restaurant);
                 if (results.size() == limit) {
                     break;
@@ -246,23 +245,38 @@ public class RestaurantProcessor {
         return score;
     }
 
-    private static <T extends Number> T readNumeric(
-            String value, String label, double minimum, double maximum,
-            Function<String, T> parser) {
+    /** Reads a stored price level ("1" to "4") as an int. */
+    private static int parsePriceLevel(String value) {
         if (value == null) {
-            throw new IllegalStateException(label + " is missing.");
+            throw new IllegalStateException("Price level is missing.");
         }
-        T number;
+        int price;
         try {
-            number = parser.apply(value.trim());
+            price = Integer.parseInt(value.trim());
         } catch (NumberFormatException e) {
-            throw new IllegalStateException("Invalid " + label + ": " + value, e);
+            throw new IllegalStateException("Invalid price level: " + value, e);
         }
-        double numericValue = number.doubleValue();
-        if (Double.isNaN(numericValue) || numericValue < minimum || numericValue > maximum) {
-            throw new IllegalStateException(label + " is out of range.");
+        if (price < MIN_PRICE_LEVEL || price > MAX_PRICE_LEVEL) {
+            throw new IllegalStateException("Price level must be between 1 and 4: " + value);
         }
-        return number;
+        return price;
+    }
+
+    /** Reads a stored review rating ("0" to "5") as a double. */
+    private static double parseRating(String value) {
+        if (value == null) {
+            throw new IllegalStateException("Review rating is missing.");
+        }
+        double rating;
+        try {
+            rating = Double.parseDouble(value.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException("Invalid review rating: " + value, e);
+        }
+        if (Double.isNaN(rating) || rating < MIN_RATING || rating > MAX_RATING) {
+            throw new IllegalStateException("Review rating must be between 0 and 5: " + value);
+        }
+        return rating;
     }
 
     // ---------------------------------------------------------------------
