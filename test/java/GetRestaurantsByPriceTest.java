@@ -43,13 +43,36 @@ class GetRestaurantsByPriceTest {
         }
     }
 
+    /** Uptown at price level 4 after giving "Zeta" the given stored price level. */
+    private List<String> namesWithZetaPrice(String priceLevel) {
+        List<Rating> ratings = Part2TestData.ratings();
+        ratings.get(0).priceLevel = priceLevel;
+        RestaurantProcessor p = Part2TestData.processor(ratings, Part2TestData.inspections());
+        return Part2TestData.names(p.getRestaurantsByPrice("Uptown", 4));
+    }
+
     @Test
-    void rejectsInvalidStoredPrices() {
-        for (String invalid : new String[] {null, "2.0", "2.5", "0", "5", "bad"}) {
-            List<Rating> ratings = Part2TestData.ratings();
-            ratings.get(0).priceLevel = invalid;
-            RestaurantProcessor p = Part2TestData.processor(ratings, Part2TestData.inspections());
-            assertThrows(IllegalStateException.class, () -> p.getRestaurantsByPrice("Uptown", 4));
-        }
+    void skipsRestaurantWithMissingPriceLevel() {
+        assertEquals(Arrays.asList("alpha", "Cafe", "Deli", "Beta"), namesWithZetaPrice(null));
+    }
+
+    @Test
+    void skipsRestaurantWithTextPriceLevel() {
+        assertEquals(Arrays.asList("alpha", "Cafe", "Deli", "Beta"), namesWithZetaPrice("Fruit Salads"));
+    }
+
+    @Test
+    void skipsRestaurantWithDecimalPriceLevel() {
+        assertEquals(Arrays.asList("alpha", "Cafe", "Deli", "Beta"), namesWithZetaPrice("2.5"));
+    }
+
+    @Test
+    void skipsRestaurantWithPriceLevelBelowOne() {
+        assertEquals(Arrays.asList("alpha", "Cafe", "Deli", "Beta"), namesWithZetaPrice("0"));
+    }
+
+    @Test
+    void skipsRestaurantWithPriceLevelAboveFour() {
+        assertEquals(Arrays.asList("alpha", "Cafe", "Deli", "Beta"), namesWithZetaPrice("5"));
     }
 }

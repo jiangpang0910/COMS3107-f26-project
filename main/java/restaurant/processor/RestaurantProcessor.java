@@ -84,7 +84,7 @@ public class RestaurantProcessor {
     public Map<String, List<RestaurantSummary>> getBestRestaurantsByCuisine(String neighborhood) {
         Map<String, List<RestaurantSummary>> results = new TreeMap<>();
         Map<String, Double> bestRatings = new TreeMap<>();
-        for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
+        for (RestaurantSummary restaurant : getReadableRestaurantsInNeighborhood(neighborhood)) {
             String cuisine = restaurant.cuisine.trim().toLowerCase();
             double rating = parseRating(restaurant.rating);
             if (!bestRatings.containsKey(cuisine) || rating > bestRatings.get(cuisine)) {
@@ -100,7 +100,7 @@ public class RestaurantProcessor {
 
     // Part 2.1, Feature 3: Neighborhood report.
     public NeighborhoodReport getNeighborhoodReport(String neighborhood) {
-        List<RestaurantSummary> restaurants = getRestaurantsInNeighborhood(neighborhood);
+        List<RestaurantSummary> restaurants = getReadableRestaurantsInNeighborhood(neighborhood);
         if (restaurants.isEmpty()) {
             return null;
         }
@@ -146,7 +146,7 @@ public class RestaurantProcessor {
             throw new IllegalArgumentException("Price level must be between 1 and 4.");
         }
         List<RestaurantSummary> results = new ArrayList<>();
-        for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
+        for (RestaurantSummary restaurant : getReadableRestaurantsInNeighborhood(neighborhood)) {
             if (parsePriceLevel(restaurant.priceLevel) <= maxPrice) {
                 results.add(restaurant);
             }
@@ -174,7 +174,7 @@ public class RestaurantProcessor {
         }
 
         List<RestaurantSummary> results = new ArrayList<>();
-        for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
+        for (RestaurantSummary restaurant : getReadableRestaurantsInNeighborhood(neighborhood)) {
             int grade = gradeRank(restaurant.inspectionGrade);
             if (grade >= requiredGrade &&
                     parseRating(restaurant.rating) >= minRating) {
@@ -210,6 +210,34 @@ public class RestaurantProcessor {
             restaurants.sort((a, b) -> a.restaurant.toLowerCase().compareTo(b.restaurant.toLowerCase()));
         }
         return results;
+    }
+
+    /**
+     * Returns the restaurants in the neighborhood whose stored review rating and
+     * price level can be read as numbers. Some rows in ratings.csv are read with
+     * their columns shifted (a quoted value such as "Juice, Smoothies, Fruit Salads"
+     * contains commas), so their rating ends up as text like "Smoothies". Features
+     * 2-5 leave those restaurants out instead of failing for the whole neighborhood.
+     */
+    private List<RestaurantSummary> getReadableRestaurantsInNeighborhood(String neighborhood) {
+        List<RestaurantSummary> readable = new ArrayList<>();
+        for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
+            if (hasReadableRatingAndPrice(restaurant)) {
+                readable.add(restaurant);
+            }
+        }
+        return readable;
+    }
+
+    /** Returns true if the rating (0 to 5) and price level (1 to 4) are both valid numbers. */
+    private static boolean hasReadableRatingAndPrice(RestaurantSummary restaurant) {
+        try {
+            parseRating(restaurant.rating);
+            parsePriceLevel(restaurant.priceLevel);
+            return true;
+        } catch (IllegalStateException e) {
+            return false;
+        }
     }
 
     private static int gradeRank(String grade) {

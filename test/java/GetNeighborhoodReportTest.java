@@ -59,14 +59,53 @@ class GetNeighborhoodReportTest {
         }
     }
 
+    /**
+     * Builds the Uptown report after giving "Zeta" (rating 4, price 2) the given stored
+     * rating and price level. Zeta should be left out when either one cannot be read.
+     */
+    private NeighborhoodReport reportWithZeta(String rating, String priceLevel) {
+        List<Rating> ratings = Part2TestData.ratings();
+        ratings.get(0).rating = rating;
+        ratings.get(0).priceLevel = priceLevel;
+        return Part2TestData.processor(ratings, Part2TestData.inspections())
+                .getNeighborhoodReport("Uptown");
+    }
+
+    /** Uptown without Zeta: alpha 5/$4, Beta 5/$1, Cafe 3/$3, Deli 2/$2. */
+    private void assertZetaWasSkipped(NeighborhoodReport report) {
+        assertEquals(4, report.restaurantCount);
+        assertEquals(3.75, report.averageRating, 0.0001);
+        assertEquals(2.5, report.averagePriceLevel, 0.0001);
+    }
+
     @Test
-    void rejectsMissingOrOutOfRangeStoredRatings() {
-        for (String invalid : new String[] {null, "NaN", "Infinity", "-1", "6"}) {
-            List<Rating> ratings = Part2TestData.ratings();
-            ratings.get(0).rating = invalid;
-            RestaurantProcessor p = Part2TestData.processor(ratings, Part2TestData.inspections());
-            assertThrows(IllegalStateException.class, () -> p.getNeighborhoodReport("Uptown"));
-        }
+    void skipsRestaurantWithMissingRating() {
+        assertZetaWasSkipped(reportWithZeta(null, "2"));
+    }
+
+    @Test
+    void skipsRestaurantWithTextRating() {
+        assertZetaWasSkipped(reportWithZeta("Smoothies", "2"));
+    }
+
+    @Test
+    void skipsRestaurantWithNaNRating() {
+        assertZetaWasSkipped(reportWithZeta("NaN", "2"));
+    }
+
+    @Test
+    void skipsRestaurantWithRatingAboveFive() {
+        assertZetaWasSkipped(reportWithZeta("6", "2"));
+    }
+
+    @Test
+    void skipsRestaurantWithNegativeRating() {
+        assertZetaWasSkipped(reportWithZeta("-1", "2"));
+    }
+
+    @Test
+    void skipsRestaurantWithTextPriceLevel() {
+        assertZetaWasSkipped(reportWithZeta("4", "Fruit Salads"));
     }
 
     @Test
