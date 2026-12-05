@@ -8,6 +8,12 @@ import restaurant.data.*;
 
 public class RestaurantProcessor {
 
+    // Valid ranges for price level ($ to $$$$) and review rating (0 to 5 stars).
+    private static final int MIN_PRICE_LEVEL = 1;
+    private static final int MAX_PRICE_LEVEL = 4;
+    private static final double MIN_RATING = 0;
+    private static final double MAX_RATING = 5;
+
     protected final List<Rating> ratings;
     protected final List<Inspection> inspections;
     protected final List<ZipCode> zipCodes;
@@ -81,7 +87,7 @@ public class RestaurantProcessor {
         Map<String, Double> bestRatings = new TreeMap<>();
         for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
             String cuisine = restaurant.cuisine.trim().toLowerCase();
-            double rating = readNumeric(restaurant.rating, "Review rating", 0, 5, Double::parseDouble);
+            double rating = readNumeric(restaurant.rating, "Review rating", MIN_RATING, MAX_RATING, Double::parseDouble);
             if (!bestRatings.containsKey(cuisine) || rating > bestRatings.get(cuisine)) {
                 bestRatings.put(cuisine, rating);
                 results.put(cuisine, new ArrayList<>());
@@ -107,11 +113,11 @@ public class RestaurantProcessor {
         Map<String, Integer> cuisineCounts = new TreeMap<>();
         int highestCount = 0;
         for (RestaurantSummary restaurant : restaurants) {
-            ratingTotal += readNumeric(restaurant.rating, "Review rating", 0, 5, Double::parseDouble);
-            priceTotal += readNumeric(restaurant.priceLevel, "Price level", 1, 4, Integer::parseInt);
+            ratingTotal += readNumeric(restaurant.rating, "Review rating", MIN_RATING, MAX_RATING, Double::parseDouble);
+            priceTotal += readNumeric(restaurant.priceLevel, "Price level", MIN_PRICE_LEVEL, MAX_PRICE_LEVEL, Integer::parseInt);
             String score = restaurant.inspectionScore;
             if (score != null && !score.isBlank() && !sameText(score, "N/A")) {
-                scoreTotal += readNumeric(score, "Inspection score", 0, Double.MAX_VALUE, Double::parseDouble);
+                scoreTotal += parseInspectionScore(score);
                 scoreCount++;
             }
             String cuisine = restaurant.cuisine.trim().toLowerCase();
@@ -137,18 +143,18 @@ public class RestaurantProcessor {
 
     // Part 2.1, Feature 4: Restaurants at or below a price level.
     public List<RestaurantSummary> getRestaurantsByPrice(String neighborhood, int maxPrice) {
-        if (maxPrice < 1 || maxPrice > 4) {
+        if (maxPrice < MIN_PRICE_LEVEL || maxPrice > MAX_PRICE_LEVEL) {
             throw new IllegalArgumentException("Price level must be between 1 and 4.");
         }
         List<RestaurantSummary> results = new ArrayList<>();
         for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
-            if (readNumeric(restaurant.priceLevel, "Price level", 1, 4, Integer::parseInt) <= maxPrice) {
+            if (readNumeric(restaurant.priceLevel, "Price level", MIN_PRICE_LEVEL, MAX_PRICE_LEVEL, Integer::parseInt) <= maxPrice) {
                 results.add(restaurant);
             }
         }
         results.sort((first, second) -> {
-            int firstPrice = readNumeric(first.priceLevel, "Price level", 1, 4, Integer::parseInt);
-            int secondPrice = readNumeric(second.priceLevel, "Price level", 1, 4, Integer::parseInt);
+            int firstPrice = readNumeric(first.priceLevel, "Price level", MIN_PRICE_LEVEL, MAX_PRICE_LEVEL, Integer::parseInt);
+            int secondPrice = readNumeric(second.priceLevel, "Price level", MIN_PRICE_LEVEL, MAX_PRICE_LEVEL, Integer::parseInt);
             return Integer.compare(secondPrice, firstPrice);
         });
         return results;
@@ -157,7 +163,7 @@ public class RestaurantProcessor {
     // Part 2.1, Feature 5: Up to N restaurants meeting rating and inspection requirements.
     public List<RestaurantSummary> getTopRestaurants(
             String neighborhood, double minRating, String minGrade, int limit) {
-        if (!(minRating >= 0 && minRating <= 5)) {
+        if (Double.isNaN(minRating) || minRating < MIN_RATING || minRating > MAX_RATING) {
             throw new IllegalArgumentException("Review rating must be between 0 and 5.");
         }
         int requiredGrade = gradeRank(minGrade);
@@ -172,7 +178,7 @@ public class RestaurantProcessor {
         for (RestaurantSummary restaurant : getRestaurantsInNeighborhood(neighborhood)) {
             int grade = gradeRank(restaurant.inspectionGrade);
             if (grade >= requiredGrade &&
-                    readNumeric(restaurant.rating, "Review rating", 0, 5, Double::parseDouble) >= minRating) {
+                    readNumeric(restaurant.rating, "Review rating", MIN_RATING, MAX_RATING, Double::parseDouble) >= minRating) {
                 results.add(restaurant);
                 if (results.size() == limit) {
                     break;
@@ -220,6 +226,26 @@ public class RestaurantProcessor {
         return -1;
     }
 
+    /**
+     * Returns the inspection score as a number. A score has no upper limit,
+     * but it must be a real, non-negative number.
+     */
+    private static double parseInspectionScore(String value) {
+        double score;
+        try {
+            score = Double.parseDouble(value.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException("Invalid Inspection score: " + value, e);
+        }
+        if (Double.isNaN(score) || Double.isInfinite(score)) {
+            throw new IllegalStateException("Invalid Inspection score: " + value);
+        }
+        if (score < 0) {
+            throw new IllegalStateException("Inspection score cannot be negative: " + value);
+        }
+        return score;
+    }
+
     private static <T extends Number> T readNumeric(
             String value, String label, double minimum, double maximum,
             Function<String, T> parser) {
@@ -233,7 +259,7 @@ public class RestaurantProcessor {
             throw new IllegalStateException("Invalid " + label + ": " + value, e);
         }
         double numericValue = number.doubleValue();
-        if (!(numericValue >= minimum && numericValue <= maximum)) {
+        if (Double.isNaN(numericValue) || numericValue < minimum || numericValue > maximum) {
             throw new IllegalStateException(label + " is out of range.");
         }
         return number;
