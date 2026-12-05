@@ -119,11 +119,12 @@ public class UI {
             return;
         }
 
-        NeighborhoodReport report = processor.getNeighborhoodReport(neighborhood);
-        if (report == null){
+        Optional<NeighborhoodReport> result = processor.getNeighborhoodReport(neighborhood);
+        if (result.isEmpty()){
             System.out.println("No restaurants found");
             return;
         }
+        NeighborhoodReport report = result.get();
         System.out.println("Number of restaurants: " + report.restaurantCount);
         System.out.printf("Average review rating: %.2f%n", report.averageRating);
         if (report.averageInspectionScore == null) {

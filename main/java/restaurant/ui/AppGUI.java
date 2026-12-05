@@ -232,11 +232,12 @@ public class AppGUI extends JFrame {
             if (n == null) {
                 return;
             }
-            NeighborhoodReport report = processor.getNeighborhoodReport(n);
-            if (report == null) {
+            Optional<NeighborhoodReport> result = processor.getNeighborhoodReport(n);
+            if (result.isEmpty()) {
                 v.showEmpty(NO_RESTAURANTS);
                 return;
             }
+            NeighborhoodReport report = result.get();
             List<String> cuisines = new ArrayList<>();
             for (String cuisine : report.mostCommonCuisines) {
                 cuisines.add(titleCase(cuisine));
