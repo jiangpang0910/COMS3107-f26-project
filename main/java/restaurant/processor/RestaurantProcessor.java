@@ -96,10 +96,11 @@ public class RestaurantProcessor {
     }
 
     // Part 2.1, Feature 3: Neighborhood report.
-    public NeighborhoodReport getNeighborhoodReport(String neighborhood) {
+    // Returns an empty Optional when the neighborhood has no restaurants.
+    public Optional<NeighborhoodReport> getNeighborhoodReport(String neighborhood) {
         List<RestaurantSummary> restaurants = getRestaurantsInNeighborhood(neighborhood);
         if (restaurants.isEmpty()) {
-            return null;
+            return Optional.empty();
         }
 
         double ratingTotal = 0;
@@ -136,9 +137,9 @@ public class RestaurantProcessor {
         if (scoreCount > 0) {
             averageScore = scoreTotal / scoreCount;
         }
-        return new NeighborhoodReport(restaurants.size(),
+        return Optional.of(new NeighborhoodReport(restaurants.size(),
                 ratingTotal / readableCount, averageScore,
-                priceTotal / readableCount, mostCommonCuisines);
+                priceTotal / readableCount, mostCommonCuisines));
     }
 
     // Part 2.1, Feature 4: Restaurants at or below a price level.

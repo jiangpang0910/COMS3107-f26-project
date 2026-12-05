@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class GetNeighborhoodReportTest {
     @Test
     void calculatesAveragesAndCountsAcrossAllNeighborhoodZips() {
-        NeighborhoodReport report = Part2TestData.processor().getNeighborhoodReport(" UPTOWN ");
+        NeighborhoodReport report = Part2TestData.processor().getNeighborhoodReport(" UPTOWN ").get();
         assertEquals(5, report.restaurantCount);
         assertEquals(3.8, report.averageRating, 0.0001);
         assertEquals(2.4, report.averagePriceLevel, 0.0001);
@@ -27,7 +27,7 @@ class GetNeighborhoodReportTest {
         ratings.get(0).cuisine = "Cafe";
         RestaurantProcessor p = Part2TestData.processor(ratings, Part2TestData.inspections());
         assertEquals(Arrays.asList("cafe", "pizza"),
-                p.getNeighborhoodReport("Uptown").mostCommonCuisines);
+                p.getNeighborhoodReport("Uptown").get().mostCommonCuisines);
     }
 
     @Test
@@ -35,20 +35,20 @@ class GetNeighborhoodReportTest {
         List<Inspection> inspections = Arrays.asList(Part2TestData.inspection("alpha", "", "Z"),
                 Part2TestData.inspection("Beta", null, "Z"));
         NeighborhoodReport report = Part2TestData.processor(Part2TestData.ratings(), inspections)
-                .getNeighborhoodReport("Uptown");
+                .getNeighborhoodReport("Uptown").get();
         assertNull(report.averageInspectionScore);
         assertEquals(5, report.restaurantCount);
     }
 
     @Test
-    void returnsNullForUnknownNeighborhood() {
-        assertNull(Part2TestData.processor().getNeighborhoodReport("Missing"));
+    void returnsEmptyForUnknownNeighborhood() {
+        assertTrue(Part2TestData.processor().getNeighborhoodReport("Missing").isEmpty());
     }
 
     @Test
-    void returnsNullForEmptyData() {
-        assertNull(Part2TestData.processor(Collections.emptyList(), Collections.emptyList())
-                .getNeighborhoodReport("Uptown"));
+    void returnsEmptyForEmptyData() {
+        assertTrue(Part2TestData.processor(Collections.emptyList(), Collections.emptyList())
+                .getNeighborhoodReport("Uptown").isEmpty());
     }
 
     @Test
@@ -66,7 +66,7 @@ class GetNeighborhoodReportTest {
         ratings.get(0).rating = "Smoothies";
         ratings.get(0).priceLevel = "Fruit Salads";
         NeighborhoodReport report = Part2TestData.processor(ratings, Part2TestData.inspections())
-                .getNeighborhoodReport("Uptown");
+                .getNeighborhoodReport("Uptown").get();
         assertEquals(5, report.restaurantCount);
         assertEquals(3.75, report.averageRating, 0.0001);
         assertEquals(2.5, report.averagePriceLevel, 0.0001);
