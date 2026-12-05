@@ -1,0 +1,411 @@
+package restaurant.ui;
+
+import restaurant.common.Inspection;
+import restaurant.common.RestaurantSummary;
+import restaurant.data.InspectionReader;
+import restaurant.data.RatingReader;
+import restaurant.data.ZipCodeReader;
+import restaurant.processor.RestaurantProcessor;
+
+import javax.swing.*;
+import javax.swing.border.Border;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableColumn;
+import java.awt.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Graphical user interface for the NYC restaurant app.
+ *
+ * A sidebar on the left lists every feature; selecting one shows its form on the
+ * right. Each form validates its input, calls the RestaurantProcessor, and shows
+ * the results in a table (or a detail view for inspections).
+ *
+ * Run this class's main method from the project root so the CSV files can be found.
+ */
+public class AppGUI extends JFrame {
+
+    private static final String[] SUMMARY_COLUMNS =
+            {"Name", "Street", "Zip", "Cuisine", "Rating", "Price", "Grade", "Score"};
+
+    private static final String INVALID = "Invalid selection";
+    private static final String NO_DATA = "No data found";
+    private static final String NO_RESTAURANTS = "No restaurants found";
+
+    private static final Color ERROR_COLOR = new Color(0xB0, 0x00, 0x20);
+    private static final Color EMPTY_COLOR = new Color(0x8A, 0x5A, 0x00);
+    private static final Color SUCCESS_COLOR = new Color(0x1B, 0x5E, 0x20);
+
+    private final RestaurantProcessor processor;
+    private final CardLayout cards = new CardLayout();
+    private final JPanel cardPanel = new JPanel(cards);
+
+    public AppGUI(RestaurantProcessor processor) {
+        super("NYC Restaurant Explorer");
+        if (processor == null) {
+            throw new IllegalArgumentException("Processor must not be null.");
+        }
+        this.processor = processor;
+
+        List<String> names = new ArrayList<>();
+        addFeature(names, "Inspection for Restaurant", buildInspectionView());
+        addFeature(names, "Restaurant Info", buildRestaurantInfoView());
+        addFeature(names, "Restaurants in Neighborhood", buildNeighborhoodView());
+
+        JList<String> sidebar = buildSidebar(names);
+
+        JPanel content = new JPanel(new BorderLayout());
+        content.add(sidebar, BorderLayout.WEST);
+        content.add(cardPanel, BorderLayout.CENTER);
+        setContentPane(content);
+
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setSize(1200, 680);
+        setMinimumSize(new Dimension(900, 480));
+        setLocationRelativeTo(null);
+    }
+
+    // ---------------------------------------------------------------- layout
+
+    private void addFeature(List<String> names, String name, FeatureView view) {
+        names.add(name);
+        cardPanel.add(view.panel, name);
+    }
+
+    private JList<String> buildSidebar(List<String> names) {
+        JList<String> list = new JList<>(names.toArray(new String[0]));
+        list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        list.setFixedCellWidth(230);
+        list.setBackground(new Color(0xF3, 0xF4, 0xF6));
+        list.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 0, 1, new Color(0xD0, 0xD3, 0xD8)),
+                BorderFactory.createEmptyBorder(8, 0, 8, 0)));
+        list.setCellRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> l, Object value, int index,
+                                                          boolean selected, boolean focused) {
+                JLabel label = (JLabel) super.getListCellRendererComponent(
+                        l, value, index, selected, focused);
+                Border padding = BorderFactory.createEmptyBorder(8, 14, 8, 14);
+                if (index == 0 || index == 3) {
+                    String heading = index == 0 ? "ORIGINAL FEATURES" : "NEW FEATURES";
+                    JPanel cell = new JPanel(new BorderLayout());
+                    cell.setOpaque(false);
+                    JLabel header = new JLabel(heading);
+                    header.setFont(header.getFont().deriveFont(Font.BOLD, 10f));
+                    header.setForeground(Color.GRAY);
+                    header.setBorder(BorderFactory.createEmptyBorder(index == 0 ? 2 : 14, 14, 2, 14));
+                    label.setBorder(padding);
+                    cell.add(header, BorderLayout.NORTH);
+                    cell.add(label, BorderLayout.CENTER);
+                    return cell;
+                }
+                label.setBorder(padding);
+                return label;
+            }
+        });
+        list.addListSelectionListener(e -> {
+            String selected = list.getSelectedValue();
+            if (!e.getValueIsAdjusting() && selected != null) {
+                cards.show(cardPanel, selected);
+            }
+        });
+        list.setSelectedIndex(0);
+        return list;
+    }
+
+    // ---------------------------------------------------------- original features
+
+    private FeatureView buildInspectionView() {
+        FeatureView v = new FeatureView("Inspection for Restaurant",
+                "Show the health inspection for a restaurant (case-insensitive).", null);
+        JTextField name = v.addField("Restaurant name");
+        v.onSearch(() -> {
+            String n = required(v, name, "enter a restaurant name");
+            if (n == null) {
+                return;
+            }
+            Optional<Inspection> result = processor.getInspectionForRestaurant(n);
+            if (result.isEmpty()) {
+                v.showEmpty(NO_DATA);
+                return;
+            }
+            Inspection i = result.get();
+            v.showDetail("Restaurant:      " + i.restaurant
+                    + "\nLocation:        " + i.street + ", " + i.borough + " " + i.zip
+                    + "\nGrade:           " + i.grade
+                    + "\nScore:           " + i.score
+                    + "\nGrade date:      " + i.gradeDate
+                    + "\nCritical flag:   " + i.flag
+                    + "\n\nViolation:\n" + i.violation);
+            v.showFound("Inspection found");
+        });
+        return v;
+    }
+
+    private FeatureView buildRestaurantInfoView() {
+        FeatureView v = new FeatureView("Restaurant Info",
+                "Show general information about a restaurant (case-insensitive).", SUMMARY_COLUMNS);
+        JTextField name = v.addField("Restaurant name");
+        v.onSearch(() -> {
+            String n = required(v, name, "enter a restaurant name");
+            if (n == null) {
+                return;
+            }
+            Optional<RestaurantSummary> result = processor.getRestaurantInfo(n);
+            if (result.isEmpty()) {
+                v.showEmpty(NO_DATA);
+                return;
+            }
+            showSummaries(v, List.of(result.get()), NO_DATA);
+        });
+        return v;
+    }
+
+    private FeatureView buildNeighborhoodView() {
+        FeatureView v = new FeatureView("Restaurants in Neighborhood",
+                "List every restaurant in a neighborhood, sorted by name.", SUMMARY_COLUMNS);
+        JTextField neighborhood = v.addField("Neighborhood");
+        v.onSearch(() -> {
+            String n = required(v, neighborhood, "enter a neighborhood name");
+            if (n == null) {
+                return;
+            }
+            showSummaries(v, processor.getRestaurantsInNeighborhood(n), NO_DATA);
+        });
+        return v;
+    }
+
+    // -------------------------------------------------------------- input checks
+
+    /** Returns the trimmed text, or null (after flagging the field) if it is blank. */
+    private static String required(FeatureView v, JTextField field, String hint) {
+        String text = field.getText().trim();
+        if (text.isEmpty()) {
+            v.showInvalid(field, hint);
+            return null;
+        }
+        return text;
+    }
+
+    // ------------------------------------------------------------------- results
+
+    private static void showSummaries(FeatureView v, List<RestaurantSummary> summaries, String emptyMessage) {
+        if (summaries == null || summaries.isEmpty()) {
+            v.showEmpty(emptyMessage);
+            return;
+        }
+        List<Object[]> rows = new ArrayList<>();
+        for (RestaurantSummary s : summaries) {
+            rows.add(summaryRow(s));
+        }
+        v.showRows(rows);
+        v.showFound(countLabel(summaries.size()));
+    }
+
+    private static Object[] summaryRow(RestaurantSummary s) {
+        return new Object[]{s.restaurant, s.street, s.zip, s.cuisine,
+                s.rating, s.priceLevel, s.inspectionGrade, s.inspectionScore};
+    }
+
+    private static String countLabel(int count) {
+        return count + (count == 1 ? " restaurant found" : " restaurants found");
+    }
+
+    private static int preferredWidth(String column) {
+        switch (column) {
+            case "Name": return 220;
+            case "Street": return 190;
+            case "Cuisine": return 140;
+            case "Neighborhood": return 160;
+            case "Zip": return 60;
+            case "Metric": return 220;
+            case "Value": return 500;
+            default: return 55;
+        }
+    }
+
+    // ---------------------------------------------------------- one feature page
+
+    /** The form, results and status line for a single feature. */
+    private static final class FeatureView {
+        final JPanel panel = new JPanel(new BorderLayout(0, 12));
+        private final JPanel form = new JPanel(new GridBagLayout());
+        private final JButton searchButton = new JButton("Search");
+        private final JLabel status = new JLabel(" ");
+        private final List<JTextField> fields = new ArrayList<>();
+        private final DefaultTableModel model;
+        private final JTextArea detail;
+        private Border normalBorder;
+        private int formRow = 0;
+
+        FeatureView(String title, String description, String[] columns) {
+            panel.setBorder(BorderFactory.createEmptyBorder(18, 22, 18, 22));
+
+            JLabel titleLabel = new JLabel(title);
+            titleLabel.setFont(titleLabel.getFont().deriveFont(Font.BOLD, 20f));
+            JLabel descriptionLabel = new JLabel(description);
+            descriptionLabel.setForeground(Color.DARK_GRAY);
+
+            JPanel header = new JPanel();
+            header.setLayout(new BoxLayout(header, BoxLayout.Y_AXIS));
+            header.add(titleLabel);
+            header.add(Box.createVerticalStrut(4));
+            header.add(descriptionLabel);
+            header.add(Box.createVerticalStrut(14));
+            form.setAlignmentX(Component.LEFT_ALIGNMENT);
+            titleLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            descriptionLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+            header.add(form);
+
+            JComponent results;
+            if (columns == null) {
+                model = null;
+                detail = new JTextArea();
+                detail.setEditable(false);
+                detail.setLineWrap(true);
+                detail.setWrapStyleWord(true);
+                detail.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
+                detail.setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+                results = new JScrollPane(detail);
+            } else {
+                detail = null;
+                model = new DefaultTableModel(columns, 0) {
+                    @Override
+                    public boolean isCellEditable(int row, int column) {
+                        return false;
+                    }
+                };
+                JTable table = new JTable(model);
+                table.setRowHeight(24);
+                table.setFillsViewportHeight(true);
+                table.getTableHeader().setReorderingAllowed(false);
+                for (int i = 0; i < columns.length; i++) {
+                    TableColumn column = table.getColumnModel().getColumn(i);
+                    column.setPreferredWidth(preferredWidth(columns[i]));
+                }
+                results = new JScrollPane(table);
+            }
+
+            status.setFont(status.getFont().deriveFont(Font.BOLD));
+
+            panel.add(header, BorderLayout.NORTH);
+            panel.add(results, BorderLayout.CENTER);
+            panel.add(status, BorderLayout.SOUTH);
+        }
+
+        /** Adds a labelled text field to the form; Enter in the field runs the search. */
+        JTextField addField(String label) {
+            JTextField field = new JTextField(22);
+            if (normalBorder == null) {
+                normalBorder = field.getBorder();
+            }
+            field.addActionListener(e -> searchButton.doClick());
+            fields.add(field);
+
+            GridBagConstraints c = new GridBagConstraints();
+            c.gridy = formRow++;
+            c.anchor = GridBagConstraints.WEST;
+            c.insets = new Insets(3, 0, 3, 10);
+            c.gridx = 0;
+            form.add(new JLabel(label + ":"), c);
+            c.gridx = 1;
+            form.add(field, c);
+            return field;
+        }
+
+        /** Places the Search button after the last field and wires it to the action. */
+        void onSearch(Runnable action) {
+            GridBagConstraints c = new GridBagConstraints();
+            c.gridx = 2;
+            c.gridy = formRow - 1;
+            c.anchor = GridBagConstraints.WEST;
+            c.insets = new Insets(3, 0, 3, 0);
+            form.add(searchButton, c);
+            searchButton.addActionListener(e -> {
+                for (JTextField field : fields) {
+                    field.setBorder(normalBorder);
+                }
+                try {
+                    action.run();
+                } catch (IllegalArgumentException | IllegalStateException ex) {
+                    clearResults();
+                    setStatus("Error: " + ex.getMessage(), ERROR_COLOR);
+                }
+            });
+        }
+
+        void showInvalid(JTextField field, String hint) {
+            clearResults();
+            field.setBorder(BorderFactory.createLineBorder(ERROR_COLOR, 2));
+            field.requestFocusInWindow();
+            field.selectAll();
+            setStatus(INVALID + " - " + hint, ERROR_COLOR);
+        }
+
+        void showEmpty(String message) {
+            clearResults();
+            setStatus(message, EMPTY_COLOR);
+        }
+
+        void showFound(String message) {
+            setStatus(message, SUCCESS_COLOR);
+        }
+
+        void showRows(List<Object[]> rows) {
+            clearResults();
+            for (Object[] row : rows) {
+                model.addRow(row);
+            }
+        }
+
+        void showDetail(String text) {
+            detail.setText(text);
+            detail.setCaretPosition(0);
+        }
+
+        private void clearResults() {
+            if (model != null) {
+                model.setRowCount(0);
+            }
+            if (detail != null) {
+                detail.setText("");
+            }
+        }
+
+        private void setStatus(String text, Color color) {
+            status.setText(text);
+            status.setForeground(color);
+        }
+    }
+
+    // ---------------------------------------------------------------------- main
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            try {
+                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            } catch (Exception ignored) {
+                // keep the default look and feel
+            }
+
+            RestaurantProcessor processor;
+            try {
+                processor = new RestaurantProcessor(
+                        new RatingReader("ratings.csv"),
+                        new InspectionReader("inspections.csv"),
+                        new ZipCodeReader("nyc-zip-codes.csv"));
+            } catch (RuntimeException e) {
+                JOptionPane.showMessageDialog(null,
+                        "Could not load the data files: " + e.getMessage()
+                                + "\nRun the app from the folder that contains the CSV files.",
+                        "Startup error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            new AppGUI(processor).setVisible(true);
+        });
+    }
+}
