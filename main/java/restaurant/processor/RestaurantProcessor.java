@@ -8,6 +8,7 @@ import restaurant.data.*;
 public class RestaurantProcessor {
 
     // Valid ranges for price level ($ to $$$$) and review rating (0 to 5 stars).
+    // This was a design decision by us as we had to constantly write this out inside the code, so we decided to make it fixed here
     private static final int MIN_PRICE_LEVEL = 1;
     private static final int MAX_PRICE_LEVEL = 4;
     private static final double MIN_RATING = 0;
@@ -46,6 +47,10 @@ public class RestaurantProcessor {
 
 
     public List<RestaurantSummary> getRestaurantsInNeighborhood(String neighborhood) {
+        // this will throw a IllegalArgumentException here
+        // its our way of writing defensive programming in a more concised way as it checks for
+        // if (vallue == null || value.isBlank())
+
         requireNonBlank(neighborhood, "Neighborhood");
 
         Set<String> zipsInNeighborhood = new HashSet<>();
@@ -203,6 +208,8 @@ public class RestaurantProcessor {
             int secondPrice = parsePriceLevel(second.priceLevel);
             return Integer.compare(secondPrice, firstPrice);
         });
+
+
         return results;
     }
 
