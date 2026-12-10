@@ -1,7 +1,9 @@
 import org.junit.jupiter.api.Test;
+import restaurant.common.Rating;
 import restaurant.processor.RestaurantProcessor;
 
 import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -20,6 +22,15 @@ class GetRestaurantsByNeighborhoodAndCuisineTest {
     }
 
     @Test
+    void findsCuisineThatTheReaderSplitOnCommas() {
+        List<Rating> ratings = Arrays.asList(
+                new Rating("Juicy", "10001", "\"Juice", "Smoothies", "Fruit Salads\""));
+        RestaurantProcessor p = Part2TestData.processor(ratings, Part2TestData.inspections());
+        assertEquals(Arrays.asList("Juicy"), Part2TestData.names(
+                p.getRestaurantsByNeighborhoodAndCuisine("Uptown", "Juice, Smoothies, Fruit Salads")));
+    }
+
+    @Test
     void returnsEmptyWhenCuisineDoesNotMatch() {
         assertTrue(processor.getRestaurantsByNeighborhoodAndCuisine("Uptown", "Thai").isEmpty());
     }
@@ -30,12 +41,32 @@ class GetRestaurantsByNeighborhoodAndCuisineTest {
     }
 
     @Test
-    void rejectsMissingSearchTerms() {
-        for (String invalid : new String[] {null, "", "   "}) {
-            assertThrows(IllegalArgumentException.class,
-                    () -> processor.getRestaurantsByNeighborhoodAndCuisine(invalid, "Pizza"));
-            assertThrows(IllegalArgumentException.class,
-                    () -> processor.getRestaurantsByNeighborhoodAndCuisine("Uptown", invalid));
-        }
+    void rejectsNullNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByNeighborhoodAndCuisine(null, "Pizza"));
+    }
+
+    @Test
+    void rejectsEmptyNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByNeighborhoodAndCuisine("", "Pizza"));
+    }
+
+    @Test
+    void rejectsBlankNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByNeighborhoodAndCuisine("   ", "Pizza"));
+    }
+
+    @Test
+    void rejectsNullCuisine() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByNeighborhoodAndCuisine("Uptown", null));
+    }
+
+    @Test
+    void rejectsEmptyCuisine() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByNeighborhoodAndCuisine("Uptown", ""));
+    }
+
+    @Test
+    void rejectsBlankCuisine() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByNeighborhoodAndCuisine("Uptown", "   "));
     }
 }

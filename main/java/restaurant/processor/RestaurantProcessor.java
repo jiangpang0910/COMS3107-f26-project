@@ -1,14 +1,13 @@
 package restaurant.processor;
 
 import java.util.*;
-import restaurant.common.Inspection;
 import restaurant.common.*;
 import restaurant.data.*;
 
 public class RestaurantProcessor {
 
-    // Valid ranges for price level ($ to $$$$) and review rating (0 to 5 stars).
-    // This was a design decision by us as we had to constantly write this out inside the code, so we decided to make it fixed here
+    // Valid ranges for price level ($ to $$$$) and review rating (0 to 5 stars),
+    // kept in one place so every check uses the same limits.
     private static final int MIN_PRICE_LEVEL = 1;
     private static final int MAX_PRICE_LEVEL = 4;
     private static final double MIN_RATING = 0;
@@ -26,19 +25,42 @@ public class RestaurantProcessor {
         Objects.requireNonNull(zipCodeReader, "zipCodeReader must not be null");
 
         // Load each file once; unmodifiable so callers can't change our data.
-        this.ratings = Collections.unmodifiableList(ratingReader.readRatings());
+        this.ratings = Collections.unmodifiableList(rejoinSplitCuisines(ratingReader.readRatings()));
         this.inspections = Collections.unmodifiableList(inspectionReader.readInspections());
         this.zipCodes = Collections.unmodifiableList(zipCodeReader.readZipCodes());
     }
 
-
+    /**
+     * RatingReader splits every line on commas, so the quoted cuisine
+     * "Juice, Smoothies, Fruit Salads" arrives in three pieces: cuisine "\"Juice",
+     * rating "Smoothies" and price level "Fruit Salads\"". This puts the cuisine
+     * back together so it can be searched. The real rating and price level are
+     * lost in the reader, so they become "N/A" (Features 2 to 5 already skip those).
+     *
+     * <p><b>Feature:</b> Part 1 option 3 and Part 2.1 Features 1 to 6 (every restaurant list).
+     *
+     * @param read the ratings as the reader returned them
+     * @return the same ratings, with split cuisines joined back together
+     */
+    private static List<Rating> rejoinSplitCuisines(List<Rating> read) {
+        List<Rating> fixed = new ArrayList<>();
+        for (Rating r : read) {
+            if (r.cuisine != null && r.cuisine.startsWith("\"")
+                    && r.priceLevel != null && r.priceLevel.endsWith("\"")) {
+                String cuisine = r.cuisine + ", " + r.rating + ", " + r.priceLevel;
+                fixed.add(new Rating(r.restaurant, r.zip,
+                        cuisine.substring(1, cuisine.length() - 1), "N/A", "N/A"));
+            } else {
+                fixed.add(r);
+            }
+        }
+        return fixed;
+    }
 
     public Optional<Inspection> getInspectionForRestaurant(String dba) {
         requireNonBlank(dba, "Restaurant name");
         for (Inspection inspection : inspections) {
-            String temp = inspection.restaurant.strip().trim();
-            dba = dba.strip().trim();
-            if (sameText(temp, dba)) {
+            if (sameText(inspection.restaurant, dba)) {
                 return Optional.of(inspection);
             }
         }
@@ -47,15 +69,11 @@ public class RestaurantProcessor {
 
 
     public List<RestaurantSummary> getRestaurantsInNeighborhood(String neighborhood) {
-        // this will throw a IllegalArgumentException here
-        // its our way of writing defensive programming in a more concised way as it checks for
-        // if (vallue == null || value.isBlank())
-
+        // Throws IllegalArgumentException if the name is null or blank.
         requireNonBlank(neighborhood, "Neighborhood");
 
         Set<String> zipsInNeighborhood = new HashSet<>();
         for (ZipCode z : zipCodes) {
-            // System.out.println(z.neighborhood);
             if (sameText(z.neighborhood, neighborhood)) {
                 zipsInNeighborhood.add(z.zip.trim());
             }
@@ -102,16 +120,17 @@ public class RestaurantProcessor {
      * <p><b>Feature:</b> Part 2.1, Feature 2 (Best Restaurants by Cuisine in Neighborhood).
      *
      * @param neighborhood the neighborhood to search; case is ignored
-     * @return a map from cuisine (lowercase, sorted A to Z) to the restaurants
+     * @return a map from cuisine (spelled as in the data, sorted A to Z ignoring
+     *         case; lookups ignore case) to the restaurants
      *         that share the top review rating for that cuisine; ties are all
      *         included; an empty map if the neighborhood has no restaurants
      * @throws IllegalArgumentException if neighborhood is null or blank
      */
     public Map<String, List<RestaurantSummary>> getBestRestaurantsByCuisine(String neighborhood) {
-        Map<String, List<RestaurantSummary>> results = new TreeMap<>();
-        Map<String, Double> bestRatings = new TreeMap<>();
+        Map<String, List<RestaurantSummary>> results = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        Map<String, Double> bestRatings = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (RestaurantSummary restaurant : getReadableRestaurantsInNeighborhood(neighborhood)) {
-            String cuisine = restaurant.cuisine.trim().toLowerCase();
+            String cuisine = restaurant.cuisine.trim();
             double rating = parseRating(restaurant.rating);
             if (!bestRatings.containsKey(cuisine) || rating > bestRatings.get(cuisine)) {
                 bestRatings.put(cuisine, rating);
@@ -126,7 +145,8 @@ public class RestaurantProcessor {
 
     /**
      * Builds a summary report (counts and averages) for one neighborhood.
-     * Restaurants whose rating or price level cannot be read are left out.
+     * Every restaurant is counted (the same list as option 3), but one whose
+     * rating or price level cannot be read is left out of those two averages.
      *
      * <p><b>Feature:</b> Part 2.1, Feature 3 (Neighborhood Report).
      *
@@ -134,35 +154,40 @@ public class RestaurantProcessor {
      * @return the report: number of restaurants, average review rating, average
      *         inspection score (null if no restaurant has a score), average price
      *         level, and every most-common cuisine; an empty Optional if the
-     *         neighborhood has no restaurants
+     *         neighborhood has no restaurant with a readable rating and price level
      * @throws IllegalArgumentException if neighborhood is null or blank
      * @throws IllegalStateException    if a stored inspection score is not a
      *                                  real, non-negative number
      */
     public Optional<NeighborhoodReport> getNeighborhoodReport(String neighborhood) {
-        List<RestaurantSummary> restaurants = getReadableRestaurantsInNeighborhood(neighborhood);
-        if (restaurants.isEmpty()) {
-            return Optional.empty();
-        }
+        List<RestaurantSummary> restaurants = getRestaurantsInNeighborhood(neighborhood);
 
         double ratingTotal = 0;
         double priceTotal = 0;
+        int readableCount = 0;
         double scoreTotal = 0;
         int scoreCount = 0;
-        Map<String, Integer> cuisineCounts = new TreeMap<>();
+        Map<String, Integer> cuisineCounts = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         int highestCount = 0;
         for (RestaurantSummary restaurant : restaurants) {
-            ratingTotal += parseRating(restaurant.rating);
-            priceTotal += parsePriceLevel(restaurant.priceLevel);
+            if (hasReadableRatingAndPrice(restaurant)) {
+                ratingTotal += parseRating(restaurant.rating);
+                priceTotal += parsePriceLevel(restaurant.priceLevel);
+                readableCount++;
+            }
             String score = restaurant.inspectionScore;
             if (score != null && !score.isBlank() && !sameText(score, "N/A")) {
                 scoreTotal += parseInspectionScore(score);
                 scoreCount++;
             }
-            String cuisine = restaurant.cuisine.trim().toLowerCase();
+            String cuisine = restaurant.cuisine.trim();
             int count = cuisineCounts.getOrDefault(cuisine, 0) + 1;
             cuisineCounts.put(cuisine, count);
             highestCount = Math.max(highestCount, count);
+        }
+
+        if (readableCount == 0) {
+            return Optional.empty();
         }
 
         List<String> mostCommonCuisines = new ArrayList<>();
@@ -176,8 +201,8 @@ public class RestaurantProcessor {
             averageScore = scoreTotal / scoreCount;
         }
         return Optional.of(new NeighborhoodReport(restaurants.size(),
-                ratingTotal / restaurants.size(), averageScore,
-                priceTotal / restaurants.size(), mostCommonCuisines));
+                ratingTotal / readableCount, averageScore,
+                priceTotal / readableCount, mostCommonCuisines));
     }
 
     /**
@@ -208,8 +233,6 @@ public class RestaurantProcessor {
             int secondPrice = parsePriceLevel(second.priceLevel);
             return Integer.compare(secondPrice, firstPrice);
         });
-
-
         return results;
     }
 
@@ -268,21 +291,22 @@ public class RestaurantProcessor {
      * <p><b>Feature:</b> Part 2.1, Feature 6 (Restaurants by Cuisine).
      *
      * @param cuisine the cuisine type to match; case is ignored
-     * @return a map from neighborhood (lowercase, sorted A to Z) to its
+     * @return a map from neighborhood (spelled as in nyc-zip-codes.csv, sorted
+     *         A to Z ignoring case; lookups ignore case) to its
      *         restaurants, sorted A to Z by name (case ignored);
      *         an empty map if no restaurant has that cuisine
      * @throws IllegalArgumentException if cuisine is null or blank
      */
     public Map<String, List<RestaurantSummary>> getRestaurantsByCuisine(String cuisine) {
         requireNonBlank(cuisine, "Cuisine");
-        Map<String, List<RestaurantSummary>> results = new TreeMap<>();
+        Map<String, List<RestaurantSummary>> results = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (Rating rating : ratings) {
             if (!sameText(rating.cuisine, cuisine)) {
                 continue;
             }
             for (ZipCode zipCode : zipCodes) {
                 if (sameText(zipCode.zip, rating.zip)) {
-                    String neighborhood = zipCode.neighborhood.trim().toLowerCase();
+                    String neighborhood = zipCode.neighborhood.trim();
                     if (!results.containsKey(neighborhood)) {
                         results.put(neighborhood, new ArrayList<>());
                     }
@@ -299,13 +323,11 @@ public class RestaurantProcessor {
 
     /**
      * Same as getRestaurantsInNeighborhood, minus restaurants whose
-     * rating or price level can't be read as a number.
-     * Some rows in ratings.csv are read with
-     * their columns shifted (a quoted value such as "Juice, Smoothies, Fruit Salads"
-     * contains commas), so their rating ends up as text like "Smoothies". Features
-     * 2-5 leave those restaurants out instead of failing for the whole neighborhood.
+     * rating or price level can't be read as a number (for example the "N/A"
+     * left by rejoinSplitCuisines). Features 2, 4 and 5 leave those restaurants out
+     * instead of failing for the whole neighborhood.
      *
-     * <p><b>Feature:</b> Part 2.1, Features 2 (Best Restaurants by Cuisine in Neighborhood), 3 (Neighborhood Report), 4 (Restaurants by Price Level) and 5 (Top N Restaurants by Inspection Grade and Rating).
+     * <p><b>Feature:</b> Part 2.1, Features 2 (Best Restaurants by Cuisine in Neighborhood), 4 (Restaurants by Price Level) and 5 (Top N Restaurants by Inspection Grade and Rating).
      *
      * @param neighborhood the neighborhood to search; case is ignored
      * @return the readable restaurants, sorted A to Z by name (case ignored)
@@ -324,7 +346,7 @@ public class RestaurantProcessor {
     /**
      * Checks whether a restaurant's rating and price level are usable numbers.
      *
-     * <p><b>Feature:</b> Part 2.1, Features 2 (Best Restaurants by Cuisine in Neighborhood), 3 (Neighborhood Report), 4 (Restaurants by Price Level) and 5 (Top N Restaurants by Inspection Grade and Rating). (through getReadableRestaurantsInNeighborhood)
+     * <p><b>Feature:</b> Part 2.1, Features 2 (Best Restaurants by Cuisine in Neighborhood), 3 (Neighborhood Report), 4 (Restaurants by Price Level) and 5 (Top N Restaurants by Inspection Grade and Rating).
      *
      * @param restaurant the restaurant to check
      * @return true if the rating is a number from 0 to 5 and the price level is
@@ -445,15 +467,25 @@ public class RestaurantProcessor {
     // Helpers
     // ---------------------------------------------------------------------
 
-    /** Joins a rating with its inspection (matched by restaurant name). */
+    /**
+     * Joins a rating with its inspection. A chain has several locations with the
+     * same name, so the inspection with the same name and zip code wins; if there
+     * is none, the first inspection with the same name is used.
+     */
     RestaurantSummary buildSummary(Rating r) {
-        Optional<Inspection> inspection = Optional.empty();//findInspection(r.restaurant);
+        Inspection match = null;
         for (Inspection in : inspections) {
             if (sameText(in.restaurant, r.restaurant)) {
-                inspection = Optional.of(in);
-                break;
+                if (sameText(in.zip, r.zip)) {
+                    match = in;
+                    break;
+                }
+                if (match == null) {
+                    match = in;
+                }
             }
         }
+        Optional<Inspection> inspection = Optional.ofNullable(match);
 
         // A restaurant in ratings.csv might still be missing from inspections.csv.
         String street = inspection.map(i -> i.street).orElse("N/A");

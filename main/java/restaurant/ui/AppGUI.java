@@ -29,7 +29,9 @@ import java.util.Optional;
  *
  * Run this class's main method from the project root so the CSV files can be found.
  */
-public class AppGUI extends JFrame {
+public final class AppGUI extends JFrame {
+
+    private static final long serialVersionUID = 1L;
 
     private static final String[] SUMMARY_COLUMNS =
             {"Name", "Street", "Zip", "Cuisine", "Rating", "Price", "Grade", "Score"};
@@ -42,7 +44,7 @@ public class AppGUI extends JFrame {
     private static final Color EMPTY_COLOR = new Color(0x8A, 0x5A, 0x00);
     private static final Color SUCCESS_COLOR = new Color(0x1B, 0x5E, 0x20);
 
-    private final RestaurantProcessor processor;
+    private final transient RestaurantProcessor processor;
     private final CardLayout cards = new CardLayout();
     private final JPanel cardPanel = new JPanel(cards);
 
@@ -274,7 +276,7 @@ public class AppGUI extends JFrame {
 
     /**
      * Page for Feature 2: the highest-rated restaurant(s) for each cuisine in a
-     * neighborhood, grouped under a Cuisine column.
+     * neighborhood, grouped under a "Best for" column (the cuisine).
      * Shows "No restaurants found" if there are none and "Invalid selection" if the
      * neighborhood is blank.
      *
@@ -285,7 +287,7 @@ public class AppGUI extends JFrame {
     private FeatureView buildBestByCuisineView() {
         FeatureView v = new FeatureView("Best Restaurants by Cuisine",
                 "For each cuisine in a neighborhood, show the highest-rated restaurant(s).",
-                withGroupColumn("Cuisine"));
+                withGroupColumn("Best for"));
         JTextField neighborhood = v.addField("Neighborhood");
         v.onSearch(() -> {
             String n = required(v, neighborhood, "enter a neighborhood name");
@@ -324,10 +326,7 @@ public class AppGUI extends JFrame {
                 return;
             }
             NeighborhoodReport report = result.get();
-            List<String> cuisines = new ArrayList<>();
-            for (String cuisine : report.mostCommonCuisines) {
-                cuisines.add(titleCase(cuisine));
-            }
+            List<String> cuisines = report.mostCommonCuisines;
             String score = report.averageInspectionScore == null
                     ? "N/A" : String.format("%.2f", report.averageInspectionScore);
             List<Object[]> rows = new ArrayList<>();
@@ -338,7 +337,7 @@ public class AppGUI extends JFrame {
             rows.add(new Object[]{cuisines.size() == 1 ? "Most common cuisine" : "Most common cuisines",
                     String.join(", ", cuisines)});
             v.showRows(rows);
-            v.showFound("Report for " + titleCase(n));
+            v.showFound("Report for " + n);
         });
         return v;
     }
@@ -476,13 +475,16 @@ public class AppGUI extends JFrame {
      */
     private static Integer intInRange(FeatureView v, JTextField field, int min, int max, String hint) {
         String text = field.getText().trim();
-        try {
-            int value = Integer.parseInt(text);
-            if (value >= min && value <= max) {
-                return value;
+        // Digits only, so "+3" and non-ASCII digits are invalid (as in the CLI).
+        if (text.matches("\\d+")) {
+            try {
+                int value = Integer.parseInt(text);
+                if (value >= min && value <= max) {
+                    return value;
+                }
+            } catch (NumberFormatException ignored) {
+                // too large for an int: falls through to the invalid case
             }
-        } catch (NumberFormatException ignored) {
-            // falls through to the invalid case
         }
         v.showInvalid(field, hint);
         return null;
@@ -580,7 +582,7 @@ public class AppGUI extends JFrame {
             for (RestaurantSummary s : group.getValue()) {
                 Object[] summary = summaryRow(s);
                 Object[] row = new Object[summary.length + 1];
-                row[0] = first ? titleCase(group.getKey()) : "";
+                row[0] = first ? group.getKey() : "";
                 System.arraycopy(summary, 0, row, 1, summary.length);
                 rows.add(row);
                 first = false;
@@ -637,26 +639,6 @@ public class AppGUI extends JFrame {
     }
 
     /**
-     * Capitalizes the first letter of each word, for display only.
-     * For example, "central harlem" becomes "Central Harlem"; a letter right after
-     * an apostrophe stays lowercase, so "hell's kitchen" becomes "Hell's Kitchen".
-     *
-     * <p><b>Feature:</b> Part 2.1, Features 2 (Best Restaurants by Cuisine in Neighborhood), 3 (Neighborhood Report) and 6 (Restaurants by Cuisine). Used to display cuisine and neighborhood names.
-     *
-     * @param text the text to capitalize
-     * @return the same text with each word's first letter in uppercase
-     */
-    private static String titleCase(String text) {
-        StringBuilder out = new StringBuilder(text.length());
-        boolean capitalizeNext = true;
-        for (char ch : text.toCharArray()) {
-            out.append(capitalizeNext ? Character.toUpperCase(ch) : ch);
-            capitalizeNext = !Character.isLetterOrDigit(ch) && ch != '\'';
-        }
-        return out.toString();
-    }
-
-    /**
      * Gives the starting width in pixels for a table column.
      *
      * <p><b>Feature:</b> Every GUI page that shows a table (Part 2.3): Part 1 options 2 and 3, Part 2.1 Features 1 to 6.
@@ -669,6 +651,7 @@ public class AppGUI extends JFrame {
             case "Name": return 220;
             case "Street": return 190;
             case "Cuisine": return 140;
+            case "Best for": return 140;
             case "Neighborhood": return 160;
             case "Zip": return 60;
             case "Metric": return 220;

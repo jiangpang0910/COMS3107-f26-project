@@ -32,7 +32,7 @@ class GetNeighborhoodReportTest {
         List<Rating> ratings = Part2TestData.ratings();
         ratings.get(0).cuisine = "Cafe";
         RestaurantProcessor p = Part2TestData.processor(ratings, Part2TestData.inspections());
-        assertEquals(Arrays.asList("cafe", "pizza"),
+        assertEquals(Arrays.asList("Cafe", "pizza"),
                 p.getNeighborhoodReport("Uptown").get().mostCommonCuisines);
     }
 
@@ -47,6 +47,23 @@ class GetNeighborhoodReportTest {
     }
 
     @Test
+    void countsRestaurantsWhoseRatingCannotBeRead() {
+        List<Rating> ratings = Part2TestData.ratings();
+        ratings.get(0).rating = "N/A";
+        NeighborhoodReport report = Part2TestData.processor(ratings, Part2TestData.inspections())
+                .getNeighborhoodReport("Uptown").get();
+        assertEquals(Part2TestData.processor(ratings, Part2TestData.inspections())
+                .getRestaurantsInNeighborhood("Uptown").size(), report.restaurantCount);
+    }
+
+    @Test
+    void returnsEmptyWhenNoRatingOrPriceCanBeRead() {
+        List<Rating> ratings = Arrays.asList(new Rating("Juicy", "10001", "Juice", "N/A", "N/A"));
+        assertTrue(Part2TestData.processor(ratings, Part2TestData.inspections())
+                .getNeighborhoodReport("Uptown").isEmpty());
+    }
+
+    @Test
     void returnsEmptyForUnknownNeighborhood() {
         assertTrue(Part2TestData.processor().getNeighborhoodReport("Missing").isEmpty());
     }
@@ -58,16 +75,24 @@ class GetNeighborhoodReportTest {
     }
 
     @Test
-    void rejectsMissingNeighborhood() {
-        RestaurantProcessor p = Part2TestData.processor();
-        for (String invalid : new String[] {null, "", "   "}) {
-            assertThrows(IllegalArgumentException.class, () -> p.getNeighborhoodReport(invalid));
-        }
+    void rejectsNullNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> Part2TestData.processor().getNeighborhoodReport(null));
+    }
+
+    @Test
+    void rejectsEmptyNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> Part2TestData.processor().getNeighborhoodReport(""));
+    }
+
+    @Test
+    void rejectsBlankNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> Part2TestData.processor().getNeighborhoodReport("   "));
     }
 
     /**
      * Builds the Uptown report after giving "Zeta" (rating 4, price 2) the given stored
-     * rating and price level. Zeta should be left out when either one cannot be read.
+     * rating and price level. Zeta should still be counted, but left out of the
+     * rating and price averages when either one cannot be read.
      */
     private NeighborhoodReport reportWithZeta(String rating, String priceLevel) {
         List<Rating> ratings = Part2TestData.ratings();
@@ -77,9 +102,9 @@ class GetNeighborhoodReportTest {
                 .getNeighborhoodReport("Uptown").get();
     }
 
-    /** Uptown without Zeta: alpha 5/$4, Beta 5/$1, Cafe 3/$3, Deli 2/$2. */
+    /** Uptown averages without Zeta: alpha 5/$4, Beta 5/$1, Cafe 3/$3, Deli 2/$2; all 5 counted. */
     private void assertZetaWasSkipped(NeighborhoodReport report) {
-        assertEquals(4, report.restaurantCount);
+        assertEquals(5, report.restaurantCount);
         assertEquals(3.75, report.averageRating, 0.0001);
         assertEquals(2.5, report.averagePriceLevel, 0.0001);
     }

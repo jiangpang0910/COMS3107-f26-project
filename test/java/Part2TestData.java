@@ -66,7 +66,22 @@ class Part2TestData {
      * @return an inspection with placeholder values for every other field
      */
     static Inspection inspection(String name, String score, String grade) {
-        return new Inspection(name, "Manhattan", "Broadway", "10001", "", "", score, grade, "");
+        return inspection(name, "10001", score, grade);
+    }
+
+    /**
+     * Makes one fake inspection at a given zip code, for chains with several locations.
+     *
+     * <p><b>Feature:</b> Part 2.1, Feature 5 (Top N Restaurants by Inspection Grade and Rating).
+     *
+     * @param name  the restaurant name
+     * @param zip   the zip code of this location
+     * @param score the inspection score text
+     * @param grade the inspection grade text
+     * @return an inspection with placeholder values for every other field
+     */
+    static Inspection inspection(String name, String zip, String score, String grade) {
+        return new Inspection(name, "Manhattan", "Broadway", zip, "", "", score, grade, "");
     }
 
     /**
