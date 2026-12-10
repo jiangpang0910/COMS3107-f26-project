@@ -186,7 +186,7 @@ class AppGUITest {
             assertArrayEquals(SUMMARY_COLUMNS, open("Neighborhood & Cuisine").columns());
             assertArrayEquals(SUMMARY_COLUMNS, open("Restaurants by Price").columns());
             assertArrayEquals(SUMMARY_COLUMNS, open("Top N Restaurants").columns());
-            assertArrayEquals(withFirst("Cuisine"), open("Best by Cuisine").columns());
+            assertArrayEquals(withFirst("Best for"), open("Best by Cuisine").columns());
             assertArrayEquals(withFirst("Neighborhood"), open("Restaurants by Cuisine").columns());
             assertArrayEquals(new String[]{"Metric", "Value"}, open("Neighborhood Report").columns());
         }

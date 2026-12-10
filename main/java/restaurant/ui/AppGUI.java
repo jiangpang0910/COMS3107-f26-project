@@ -274,7 +274,7 @@ public class AppGUI extends JFrame {
 
     /**
      * Page for Feature 2: the highest-rated restaurant(s) for each cuisine in a
-     * neighborhood, grouped under a Cuisine column.
+     * neighborhood, grouped under a "Best for" column (the cuisine).
      * Shows "No restaurants found" if there are none and "Invalid selection" if the
      * neighborhood is blank.
      *
@@ -285,7 +285,7 @@ public class AppGUI extends JFrame {
     private FeatureView buildBestByCuisineView() {
         FeatureView v = new FeatureView("Best Restaurants by Cuisine",
                 "For each cuisine in a neighborhood, show the highest-rated restaurant(s).",
-                withGroupColumn("Cuisine"));
+                withGroupColumn("Best for"));
         JTextField neighborhood = v.addField("Neighborhood");
         v.onSearch(() -> {
             String n = required(v, neighborhood, "enter a neighborhood name");
@@ -649,6 +649,7 @@ public class AppGUI extends JFrame {
             case "Name": return 220;
             case "Street": return 190;
             case "Cuisine": return 140;
+            case "Best for": return 140;
             case "Neighborhood": return 160;
             case "Zip": return 60;
             case "Metric": return 220;
