@@ -29,7 +29,9 @@ import java.util.Optional;
  *
  * Run this class's main method from the project root so the CSV files can be found.
  */
-public class AppGUI extends JFrame {
+public final class AppGUI extends JFrame {
+
+    private static final long serialVersionUID = 1L;
 
     private static final String[] SUMMARY_COLUMNS =
             {"Name", "Street", "Zip", "Cuisine", "Rating", "Price", "Grade", "Score"};
@@ -42,7 +44,7 @@ public class AppGUI extends JFrame {
     private static final Color EMPTY_COLOR = new Color(0x8A, 0x5A, 0x00);
     private static final Color SUCCESS_COLOR = new Color(0x1B, 0x5E, 0x20);
 
-    private final RestaurantProcessor processor;
+    private final transient RestaurantProcessor processor;
     private final CardLayout cards = new CardLayout();
     private final JPanel cardPanel = new JPanel(cards);
 
