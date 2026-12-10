@@ -1,4 +1,5 @@
 import org.junit.jupiter.api.Test;
+import restaurant.common.Inspection;
 import restaurant.common.Rating;
 import restaurant.processor.RestaurantProcessor;
 
@@ -41,6 +42,17 @@ class GetTopRestaurantsTest {
         ratings.get(1).rating = "Smoothies";
         RestaurantProcessor p = Part2TestData.processor(ratings, Part2TestData.inspections());
         assertTrue(p.getTopRestaurants("Uptown", 5, "A", 10).isEmpty());
+    }
+
+    @Test
+    void usesTheInspectionFromTheSameZipForAChain() {
+        // "Chain" has a grade A location in 10003 (listed first) and a grade C one in 10002 (Uptown).
+        List<Rating> ratings = Arrays.asList(new Rating("Chain", "10002", "Pizza", "5", "1"));
+        List<Inspection> inspections = Arrays.asList(
+                Part2TestData.inspection("Chain", "10003", "8", "A"),
+                Part2TestData.inspection("Chain", "10002", "30", "C"));
+        RestaurantProcessor p = Part2TestData.processor(ratings, inspections);
+        assertTrue(p.getTopRestaurants("Uptown", 0, "A", 10).isEmpty());
     }
 
     @Test

@@ -434,15 +434,25 @@ public class RestaurantProcessor {
     // Helpers
     // ---------------------------------------------------------------------
 
-    /** Joins a rating with its inspection (matched by restaurant name). */
+    /**
+     * Joins a rating with its inspection. A chain has several locations with the
+     * same name, so the inspection with the same name and zip code wins; if there
+     * is none, the first inspection with the same name is used.
+     */
     RestaurantSummary buildSummary(Rating r) {
-        Optional<Inspection> inspection = Optional.empty();
+        Inspection match = null;
         for (Inspection in : inspections) {
             if (sameText(in.restaurant, r.restaurant)) {
-                inspection = Optional.of(in);
-                break;
+                if (sameText(in.zip, r.zip)) {
+                    match = in;
+                    break;
+                }
+                if (match == null) {
+                    match = in;
+                }
             }
         }
+        Optional<Inspection> inspection = Optional.ofNullable(match);
 
         // A restaurant in ratings.csv might still be missing from inspections.csv.
         String street = inspection.map(i -> i.street).orElse("N/A");
