@@ -1,6 +1,6 @@
 package restaurant.common;
 
-/** What the resturant.ui.UI receives for features 2 and 3: one restaurant with both of its ratings. */
+/** One restaurant as the UI shows it: its ratings.csv row joined with its inspection. */
 public class RestaurantSummary {
     public final String restaurant;
     public final String street;

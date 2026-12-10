@@ -1,14 +1,13 @@
 package restaurant.processor;
 
 import java.util.*;
-import restaurant.common.Inspection;
 import restaurant.common.*;
 import restaurant.data.*;
 
 public class RestaurantProcessor {
 
-    // Valid ranges for price level ($ to $$$$) and review rating (0 to 5 stars).
-    // This was a design decision by us as we had to constantly write this out inside the code, so we decided to make it fixed here
+    // Valid ranges for price level ($ to $$$$) and review rating (0 to 5 stars),
+    // kept in one place so every check uses the same limits.
     private static final int MIN_PRICE_LEVEL = 1;
     private static final int MAX_PRICE_LEVEL = 4;
     private static final double MIN_RATING = 0;
@@ -31,14 +30,10 @@ public class RestaurantProcessor {
         this.zipCodes = Collections.unmodifiableList(zipCodeReader.readZipCodes());
     }
 
-
-
     public Optional<Inspection> getInspectionForRestaurant(String dba) {
         requireNonBlank(dba, "Restaurant name");
         for (Inspection inspection : inspections) {
-            String temp = inspection.restaurant.strip().trim();
-            dba = dba.strip().trim();
-            if (sameText(temp, dba)) {
+            if (sameText(inspection.restaurant, dba)) {
                 return Optional.of(inspection);
             }
         }
@@ -47,15 +42,11 @@ public class RestaurantProcessor {
 
 
     public List<RestaurantSummary> getRestaurantsInNeighborhood(String neighborhood) {
-        // this will throw a IllegalArgumentException here
-        // its our way of writing defensive programming in a more concised way as it checks for
-        // if (vallue == null || value.isBlank())
-
+        // Throws IllegalArgumentException if the name is null or blank.
         requireNonBlank(neighborhood, "Neighborhood");
 
         Set<String> zipsInNeighborhood = new HashSet<>();
         for (ZipCode z : zipCodes) {
-            // System.out.println(z.neighborhood);
             if (sameText(z.neighborhood, neighborhood)) {
                 zipsInNeighborhood.add(z.zip.trim());
             }
@@ -208,8 +199,6 @@ public class RestaurantProcessor {
             int secondPrice = parsePriceLevel(second.priceLevel);
             return Integer.compare(secondPrice, firstPrice);
         });
-
-
         return results;
     }
 
@@ -447,7 +436,7 @@ public class RestaurantProcessor {
 
     /** Joins a rating with its inspection (matched by restaurant name). */
     RestaurantSummary buildSummary(Rating r) {
-        Optional<Inspection> inspection = Optional.empty();//findInspection(r.restaurant);
+        Optional<Inspection> inspection = Optional.empty();
         for (Inspection in : inspections) {
             if (sameText(in.restaurant, r.restaurant)) {
                 inspection = Optional.of(in);

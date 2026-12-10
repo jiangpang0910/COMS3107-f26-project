@@ -7,3 +7,6 @@ doc/
 
 # Local scratch output
 outputs/
+
+# IntelliJ build output
+out/

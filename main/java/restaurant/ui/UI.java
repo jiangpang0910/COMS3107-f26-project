@@ -1,7 +1,6 @@
 package restaurant.ui;
 
 import restaurant.common.*;
-import restaurant.data.*;
 import restaurant.processor.*;
 
 import java.util.ArrayList;
