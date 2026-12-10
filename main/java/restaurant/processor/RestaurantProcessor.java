@@ -144,7 +144,8 @@ public class RestaurantProcessor {
 
     /**
      * Builds a summary report (counts and averages) for one neighborhood.
-     * Restaurants whose rating or price level cannot be read are left out.
+     * Every restaurant is counted (the same list as option 3), but one whose
+     * rating or price level cannot be read is left out of those two averages.
      *
      * <p><b>Feature:</b> Part 2.1, Feature 3 (Neighborhood Report).
      *
@@ -152,26 +153,27 @@ public class RestaurantProcessor {
      * @return the report: number of restaurants, average review rating, average
      *         inspection score (null if no restaurant has a score), average price
      *         level, and every most-common cuisine; an empty Optional if the
-     *         neighborhood has no restaurants
+     *         neighborhood has no restaurant with a readable rating and price level
      * @throws IllegalArgumentException if neighborhood is null or blank
      * @throws IllegalStateException    if a stored inspection score is not a
      *                                  real, non-negative number
      */
     public Optional<NeighborhoodReport> getNeighborhoodReport(String neighborhood) {
-        List<RestaurantSummary> restaurants = getReadableRestaurantsInNeighborhood(neighborhood);
-        if (restaurants.isEmpty()) {
-            return Optional.empty();
-        }
+        List<RestaurantSummary> restaurants = getRestaurantsInNeighborhood(neighborhood);
 
         double ratingTotal = 0;
         double priceTotal = 0;
+        int readableCount = 0;
         double scoreTotal = 0;
         int scoreCount = 0;
         Map<String, Integer> cuisineCounts = new TreeMap<>();
         int highestCount = 0;
         for (RestaurantSummary restaurant : restaurants) {
-            ratingTotal += parseRating(restaurant.rating);
-            priceTotal += parsePriceLevel(restaurant.priceLevel);
+            if (hasReadableRatingAndPrice(restaurant)) {
+                ratingTotal += parseRating(restaurant.rating);
+                priceTotal += parsePriceLevel(restaurant.priceLevel);
+                readableCount++;
+            }
             String score = restaurant.inspectionScore;
             if (score != null && !score.isBlank() && !sameText(score, "N/A")) {
                 scoreTotal += parseInspectionScore(score);
@@ -181,6 +183,10 @@ public class RestaurantProcessor {
             int count = cuisineCounts.getOrDefault(cuisine, 0) + 1;
             cuisineCounts.put(cuisine, count);
             highestCount = Math.max(highestCount, count);
+        }
+
+        if (readableCount == 0) {
+            return Optional.empty();
         }
 
         List<String> mostCommonCuisines = new ArrayList<>();
@@ -194,8 +200,8 @@ public class RestaurantProcessor {
             averageScore = scoreTotal / scoreCount;
         }
         return Optional.of(new NeighborhoodReport(restaurants.size(),
-                ratingTotal / restaurants.size(), averageScore,
-                priceTotal / restaurants.size(), mostCommonCuisines));
+                ratingTotal / readableCount, averageScore,
+                priceTotal / readableCount, mostCommonCuisines));
     }
 
     /**
@@ -316,10 +322,10 @@ public class RestaurantProcessor {
     /**
      * Same as getRestaurantsInNeighborhood, minus restaurants whose
      * rating or price level can't be read as a number (for example the "N/A"
-     * left by rejoinSplitCuisines). Features 2-5 leave those restaurants out
+     * left by rejoinSplitCuisines). Features 2, 4 and 5 leave those restaurants out
      * instead of failing for the whole neighborhood.
      *
-     * <p><b>Feature:</b> Part 2.1, Features 2 (Best Restaurants by Cuisine in Neighborhood), 3 (Neighborhood Report), 4 (Restaurants by Price Level) and 5 (Top N Restaurants by Inspection Grade and Rating).
+     * <p><b>Feature:</b> Part 2.1, Features 2 (Best Restaurants by Cuisine in Neighborhood), 4 (Restaurants by Price Level) and 5 (Top N Restaurants by Inspection Grade and Rating).
      *
      * @param neighborhood the neighborhood to search; case is ignored
      * @return the readable restaurants, sorted A to Z by name (case ignored)
@@ -338,7 +344,7 @@ public class RestaurantProcessor {
     /**
      * Checks whether a restaurant's rating and price level are usable numbers.
      *
-     * <p><b>Feature:</b> Part 2.1, Features 2 (Best Restaurants by Cuisine in Neighborhood), 3 (Neighborhood Report), 4 (Restaurants by Price Level) and 5 (Top N Restaurants by Inspection Grade and Rating). (through getReadableRestaurantsInNeighborhood)
+     * <p><b>Feature:</b> Part 2.1, Features 2 (Best Restaurants by Cuisine in Neighborhood), 3 (Neighborhood Report), 4 (Restaurants by Price Level) and 5 (Top N Restaurants by Inspection Grade and Rating).
      *
      * @param restaurant the restaurant to check
      * @return true if the rating is a number from 0 to 5 and the price level is
