@@ -23,30 +23,50 @@ class GetRestaurantsByPriceTest {
     }
 
     @Test
-    void acceptsBothPriceBoundaries() {
+    void acceptsLowestPriceLimit() {
         assertEquals(Arrays.asList("Beta"), Part2TestData.names(processor.getRestaurantsByPrice("Uptown", 1)));
+    }
+
+    @Test
+    void acceptsHighestPriceLimit() {
         assertEquals(5, processor.getRestaurantsByPrice("Uptown", 4).size());
     }
 
     @Test
-    void returnsEmptyWhenNoRestaurantsQualify() {
+    void returnsEmptyForUnknownNeighborhood() {
         assertTrue(processor.getRestaurantsByPrice("Missing", 2).isEmpty());
+    }
+
+    @Test
+    void returnsEmptyWhenEveryRestaurantCostsMore() {
         List<Rating> ratings = Arrays.asList(new Rating("Expensive", "10001", "Pizza", "4", "4"));
         assertTrue(Part2TestData.processor(ratings, Part2TestData.inspections())
                 .getRestaurantsByPrice("Uptown", 1).isEmpty());
     }
 
     @Test
-    void rejectsOutOfRangePriceLimits() {
+    void rejectsPriceLimitBelowOne() {
         assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByPrice("Uptown", 0));
+    }
+
+    @Test
+    void rejectsPriceLimitAboveFour() {
         assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByPrice("Uptown", 5));
     }
 
     @Test
-    void rejectsMissingNeighborhood() {
-        for (String invalid : new String[] {null, "", "   "}) {
-            assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByPrice(invalid, 2));
-        }
+    void rejectsNullNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByPrice(null, 2));
+    }
+
+    @Test
+    void rejectsEmptyNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByPrice("", 2));
+    }
+
+    @Test
+    void rejectsBlankNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByPrice("   ", 2));
     }
 
     /** Uptown at price level 4 after giving "Zeta" the given stored price level. */

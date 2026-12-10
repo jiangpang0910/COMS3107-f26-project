@@ -30,12 +30,32 @@ class GetRestaurantsByNeighborhoodAndCuisineTest {
     }
 
     @Test
-    void rejectsMissingSearchTerms() {
-        for (String invalid : new String[] {null, "", "   "}) {
-            assertThrows(IllegalArgumentException.class,
-                    () -> processor.getRestaurantsByNeighborhoodAndCuisine(invalid, "Pizza"));
-            assertThrows(IllegalArgumentException.class,
-                    () -> processor.getRestaurantsByNeighborhoodAndCuisine("Uptown", invalid));
-        }
+    void rejectsNullNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByNeighborhoodAndCuisine(null, "Pizza"));
+    }
+
+    @Test
+    void rejectsEmptyNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByNeighborhoodAndCuisine("", "Pizza"));
+    }
+
+    @Test
+    void rejectsBlankNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByNeighborhoodAndCuisine("   ", "Pizza"));
+    }
+
+    @Test
+    void rejectsNullCuisine() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByNeighborhoodAndCuisine("Uptown", null));
+    }
+
+    @Test
+    void rejectsEmptyCuisine() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByNeighborhoodAndCuisine("Uptown", ""));
+    }
+
+    @Test
+    void rejectsBlankCuisine() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByNeighborhoodAndCuisine("Uptown", "   "));
     }
 }

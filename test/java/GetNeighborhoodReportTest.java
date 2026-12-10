@@ -58,11 +58,18 @@ class GetNeighborhoodReportTest {
     }
 
     @Test
-    void rejectsMissingNeighborhood() {
-        RestaurantProcessor p = Part2TestData.processor();
-        for (String invalid : new String[] {null, "", "   "}) {
-            assertThrows(IllegalArgumentException.class, () -> p.getNeighborhoodReport(invalid));
-        }
+    void rejectsNullNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> Part2TestData.processor().getNeighborhoodReport(null));
+    }
+
+    @Test
+    void rejectsEmptyNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> Part2TestData.processor().getNeighborhoodReport(""));
+    }
+
+    @Test
+    void rejectsBlankNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> Part2TestData.processor().getNeighborhoodReport("   "));
     }
 
     /**
