@@ -324,10 +324,7 @@ public class AppGUI extends JFrame {
                 return;
             }
             NeighborhoodReport report = result.get();
-            List<String> cuisines = new ArrayList<>();
-            for (String cuisine : report.mostCommonCuisines) {
-                cuisines.add(titleCase(cuisine));
-            }
+            List<String> cuisines = report.mostCommonCuisines;
             String score = report.averageInspectionScore == null
                     ? "N/A" : String.format("%.2f", report.averageInspectionScore);
             List<Object[]> rows = new ArrayList<>();
@@ -338,7 +335,7 @@ public class AppGUI extends JFrame {
             rows.add(new Object[]{cuisines.size() == 1 ? "Most common cuisine" : "Most common cuisines",
                     String.join(", ", cuisines)});
             v.showRows(rows);
-            v.showFound("Report for " + titleCase(n));
+            v.showFound("Report for " + n);
         });
         return v;
     }
@@ -580,7 +577,7 @@ public class AppGUI extends JFrame {
             for (RestaurantSummary s : group.getValue()) {
                 Object[] summary = summaryRow(s);
                 Object[] row = new Object[summary.length + 1];
-                row[0] = first ? titleCase(group.getKey()) : "";
+                row[0] = first ? group.getKey() : "";
                 System.arraycopy(summary, 0, row, 1, summary.length);
                 rows.add(row);
                 first = false;
@@ -634,26 +631,6 @@ public class AppGUI extends JFrame {
         columns[0] = groupName;
         System.arraycopy(SUMMARY_COLUMNS, 0, columns, 1, SUMMARY_COLUMNS.length);
         return columns;
-    }
-
-    /**
-     * Capitalizes the first letter of each word, for display only.
-     * For example, "central harlem" becomes "Central Harlem"; a letter right after
-     * an apostrophe stays lowercase, so "hell's kitchen" becomes "Hell's Kitchen".
-     *
-     * <p><b>Feature:</b> Part 2.1, Features 2 (Best Restaurants by Cuisine in Neighborhood), 3 (Neighborhood Report) and 6 (Restaurants by Cuisine). Used to display cuisine and neighborhood names.
-     *
-     * @param text the text to capitalize
-     * @return the same text with each word's first letter in uppercase
-     */
-    private static String titleCase(String text) {
-        StringBuilder out = new StringBuilder(text.length());
-        boolean capitalizeNext = true;
-        for (char ch : text.toCharArray()) {
-            out.append(capitalizeNext ? Character.toUpperCase(ch) : ch);
-            capitalizeNext = !Character.isLetterOrDigit(ch) && ch != '\'';
-        }
-        return out.toString();
     }
 
     /**

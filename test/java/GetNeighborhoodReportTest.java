@@ -32,7 +32,7 @@ class GetNeighborhoodReportTest {
         List<Rating> ratings = Part2TestData.ratings();
         ratings.get(0).cuisine = "Cafe";
         RestaurantProcessor p = Part2TestData.processor(ratings, Part2TestData.inspections());
-        assertEquals(Arrays.asList("cafe", "pizza"),
+        assertEquals(Arrays.asList("Cafe", "pizza"),
                 p.getNeighborhoodReport("Uptown").get().mostCommonCuisines);
     }
 

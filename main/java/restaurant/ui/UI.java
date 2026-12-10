@@ -3,7 +3,6 @@ package restaurant.ui;
 import restaurant.common.*;
 import restaurant.processor.*;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -148,7 +147,7 @@ public class UI {
             return;
         }
         for (String cuisine : best.keySet()) {
-            System.out.println(capitalizeWords(cuisine) + ":");
+            System.out.println(cuisine + ":");
             for (RestaurantSummary r : best.get(cuisine)) {
                 System.out.println("  " + r);
             }
@@ -188,11 +187,7 @@ public class UI {
             System.out.printf("Average inspection score: %.2f%n", report.averageInspectionScore);
         }
         System.out.printf("Average price level: %.2f%n", report.averagePriceLevel);
-        List<String> cuisines = new ArrayList<>();
-        for (String cuisine : report.mostCommonCuisines) {
-            cuisines.add(capitalizeWords(cuisine));
-        }
-        System.out.println("Most common cuisine(s): " + String.join(", ", cuisines));
+        System.out.println("Most common cuisine(s): " + String.join(", ", report.mostCommonCuisines));
     }
 
     /**
@@ -339,40 +334,11 @@ public class UI {
             return;
         }
         for (String neighborhood : byNeighborhood.keySet()) {
-            System.out.println(capitalizeWords(neighborhood) + ":");
+            System.out.println(neighborhood + ":");
             for (RestaurantSummary r : byNeighborhood.get(neighborhood)) {
                 System.out.println("  " + r);
             }
         }
-    }
-
-    /**
-     * Capitalizes the first letter of each word for display.
-     * For example "central harlem" becomes
-     * "Central Harlem" and "asian/asian fusion" becomes "Asian/Asian Fusion".
-     * A new word starts after any character that is not a letter or an apostrophe,
-     * so "hell's kitchen" becomes "Hell's Kitchen", not "Hell'S Kitchen".
-     * The processor lowercases names so matching ignores case; this only makes
-     * them look nicer when printed.
-     *
-     * <p><b>Feature:</b> Part 2.1, Features 2 (Best Restaurants by Cuisine in Neighborhood), 3 (Neighborhood Report) and 6 (Restaurants by Cuisine). Used to display cuisine and neighborhood names.
-     *
-     * @param text the text to capitalize, e.g. "central harlem"
-     * @return the same text with each word's first letter in uppercase
-     */
-    private static String capitalizeWords(String text) {
-        StringBuilder result = new StringBuilder();
-        boolean startOfWord = true;
-        for (int i = 0; i < text.length(); i++) {
-            char c = text.charAt(i);
-            if (startOfWord) {
-                result.append(Character.toUpperCase(c));
-            } else {
-                result.append(c);
-            }
-            startOfWord = !Character.isLetter(c) && c != '\'';
-        }
-        return result.toString();
     }
 
     /**

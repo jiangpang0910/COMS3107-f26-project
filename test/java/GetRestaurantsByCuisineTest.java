@@ -22,7 +22,7 @@ class GetRestaurantsByCuisineTest {
     @Test
     void groupsAndSortsNeighborhoodsAndRestaurantsIgnoringCase() {
         Map<String, List<RestaurantSummary>> result = processor.getRestaurantsByCuisine(" PIZZA ");
-        assertEquals(Arrays.asList("downtown", "uptown"), new ArrayList<>(result.keySet()));
+        assertEquals(Arrays.asList("Downtown", "Uptown"), new ArrayList<>(result.keySet()));
         assertEquals(Arrays.asList("Other"), Part2TestData.names(result.get("downtown")));
         assertEquals(Arrays.asList("alpha", "Beta", "Zeta"), Part2TestData.names(result.get("uptown")));
     }

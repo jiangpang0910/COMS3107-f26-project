@@ -120,16 +120,17 @@ public class RestaurantProcessor {
      * <p><b>Feature:</b> Part 2.1, Feature 2 (Best Restaurants by Cuisine in Neighborhood).
      *
      * @param neighborhood the neighborhood to search; case is ignored
-     * @return a map from cuisine (lowercase, sorted A to Z) to the restaurants
+     * @return a map from cuisine (spelled as in the data, sorted A to Z ignoring
+     *         case; lookups ignore case) to the restaurants
      *         that share the top review rating for that cuisine; ties are all
      *         included; an empty map if the neighborhood has no restaurants
      * @throws IllegalArgumentException if neighborhood is null or blank
      */
     public Map<String, List<RestaurantSummary>> getBestRestaurantsByCuisine(String neighborhood) {
-        Map<String, List<RestaurantSummary>> results = new TreeMap<>();
-        Map<String, Double> bestRatings = new TreeMap<>();
+        Map<String, List<RestaurantSummary>> results = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        Map<String, Double> bestRatings = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (RestaurantSummary restaurant : getReadableRestaurantsInNeighborhood(neighborhood)) {
-            String cuisine = restaurant.cuisine.trim().toLowerCase();
+            String cuisine = restaurant.cuisine.trim();
             double rating = parseRating(restaurant.rating);
             if (!bestRatings.containsKey(cuisine) || rating > bestRatings.get(cuisine)) {
                 bestRatings.put(cuisine, rating);
@@ -166,7 +167,7 @@ public class RestaurantProcessor {
         int readableCount = 0;
         double scoreTotal = 0;
         int scoreCount = 0;
-        Map<String, Integer> cuisineCounts = new TreeMap<>();
+        Map<String, Integer> cuisineCounts = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         int highestCount = 0;
         for (RestaurantSummary restaurant : restaurants) {
             if (hasReadableRatingAndPrice(restaurant)) {
@@ -179,7 +180,7 @@ public class RestaurantProcessor {
                 scoreTotal += parseInspectionScore(score);
                 scoreCount++;
             }
-            String cuisine = restaurant.cuisine.trim().toLowerCase();
+            String cuisine = restaurant.cuisine.trim();
             int count = cuisineCounts.getOrDefault(cuisine, 0) + 1;
             cuisineCounts.put(cuisine, count);
             highestCount = Math.max(highestCount, count);
@@ -290,21 +291,22 @@ public class RestaurantProcessor {
      * <p><b>Feature:</b> Part 2.1, Feature 6 (Restaurants by Cuisine).
      *
      * @param cuisine the cuisine type to match; case is ignored
-     * @return a map from neighborhood (lowercase, sorted A to Z) to its
+     * @return a map from neighborhood (spelled as in nyc-zip-codes.csv, sorted
+     *         A to Z ignoring case; lookups ignore case) to its
      *         restaurants, sorted A to Z by name (case ignored);
      *         an empty map if no restaurant has that cuisine
      * @throws IllegalArgumentException if cuisine is null or blank
      */
     public Map<String, List<RestaurantSummary>> getRestaurantsByCuisine(String cuisine) {
         requireNonBlank(cuisine, "Cuisine");
-        Map<String, List<RestaurantSummary>> results = new TreeMap<>();
+        Map<String, List<RestaurantSummary>> results = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (Rating rating : ratings) {
             if (!sameText(rating.cuisine, cuisine)) {
                 continue;
             }
             for (ZipCode zipCode : zipCodes) {
                 if (sameText(zipCode.zip, rating.zip)) {
-                    String neighborhood = zipCode.neighborhood.trim().toLowerCase();
+                    String neighborhood = zipCode.neighborhood.trim();
                     if (!results.containsKey(neighborhood)) {
                         results.put(neighborhood, new ArrayList<>());
                     }

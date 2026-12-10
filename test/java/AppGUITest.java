@@ -431,7 +431,7 @@ class AppGUITest {
             Page page = open("Best by Cuisine");
             page.search("Uptown");
             // Group name only on the first row of each group; ties (alpha and Beta, both 5) both shown.
-            assertEquals(List.of("Cafe", "Deli", "Pizza", ""), page.column(0));
+            assertEquals(List.of("Cafe", "Deli", "pizza", ""), page.column(0));
             assertEquals(List.of("Cafe", "Deli", "alpha", "Beta"), page.column(1));
             page.assertStatus("4 restaurants found in 3 cuisines", SUCCESS_COLOR);
         }
@@ -468,8 +468,8 @@ class AppGUITest {
             assertEquals(List.of("Number of restaurants", "Average review rating",
                     "Average inspection score", "Average price level", "Most common cuisine"), page.column(0));
             // ratings 4,5,5,3,2; scores 20,10,30,0 (Deli has none); prices 2,4,1,3,2; 3 pizza places
-            assertEquals(List.of(5, "3.80", "15.00", "2.40", "Pizza"), page.column(1));
-            page.assertStatus("Report for Uptown", SUCCESS_COLOR);
+            assertEquals(List.of(5, "3.80", "15.00", "2.40", "pizza"), page.column(1));
+            page.assertStatus("Report for uptown", SUCCESS_COLOR);
         }
 
         @Test
@@ -909,8 +909,8 @@ class AppGUITest {
                 @Override
                 public Map<String, List<RestaurantSummary>> getBestRestaurantsByCuisine(String n) {
                     Map<String, List<RestaurantSummary>> map = new TreeMap<>();
-                    map.put("cafe", new ArrayList<>());
-                    map.put("pizza", List.of(summary("P1")));
+                    map.put("Cafe", new ArrayList<>());
+                    map.put("Pizza", List.of(summary("P1")));
                     return map;
                 }
             };
@@ -934,21 +934,20 @@ class AppGUITest {
         }
 
         @Test
-        void groupNamesAreTitleCasedForDisplay() {
+        void groupNamesAreShownAsTheProcessorSpellsThem() {
             RestaurantProcessor processor = new StubProcessor() {
                 @Override
                 public Map<String, List<RestaurantSummary>> getRestaurantsByCuisine(String c) {
                     Map<String, List<RestaurantSummary>> map = new TreeMap<>();
-                    map.put("bedford-stuyvesant", List.of(summary("A")));
-                    map.put("hell's kitchen", List.of(summary("B")));
-                    map.put("upper west side", List.of(summary("C")));
-                    map.put("", List.of(summary("D")));
+                    map.put("Chelsea and Clinton", List.of(summary("A")));
+                    map.put("Stapleton and St. George", List.of(summary("B")));
+                    map.put("", List.of(summary("C")));
                     return map;
                 }
             };
             Page page = openStubbed(processor, "Restaurants by Cuisine");
             page.search("Pizza");
-            assertEquals(List.of("", "Bedford-Stuyvesant", "Hell's Kitchen", "Upper West Side"), page.column(0));
+            assertEquals(List.of("", "Chelsea and Clinton", "Stapleton and St. George"), page.column(0));
         }
 
         @Test
@@ -956,11 +955,11 @@ class AppGUITest {
             RestaurantProcessor processor = new StubProcessor() {
                 @Override
                 public Optional<NeighborhoodReport> getNeighborhoodReport(String n) {
-                    return Optional.of(new NeighborhoodReport(2, 4.256, null, 1.5, List.of("pizza")));
+                    return Optional.of(new NeighborhoodReport(2, 4.256, null, 1.5, List.of("Pizza")));
                 }
             };
             Page page = openStubbed(processor, "Neighborhood Report");
-            page.search("hell's kitchen");
+            page.search("Hell's Kitchen");
             assertEquals(List.of(2, "4.26", "N/A", "1.50", "Pizza"), page.column(1));
             page.assertStatus("Report for Hell's Kitchen", SUCCESS_COLOR);
         }
@@ -971,7 +970,7 @@ class AppGUITest {
                 @Override
                 public Optional<NeighborhoodReport> getNeighborhoodReport(String n) {
                     return Optional.of(new NeighborhoodReport(4, 4.0, 12.0, 2.0,
-                            List.of("chinese", "latin american")));
+                            List.of("Chinese", "Latin American")));
                 }
             };
             Page page = openStubbed(processor, "Neighborhood Report");
