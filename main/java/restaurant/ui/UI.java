@@ -5,6 +5,7 @@ import restaurant.processor.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Scanner;
 
@@ -213,14 +214,11 @@ public class UI {
         int maxPrice = 0;
         while (maxPrice == 0) {
             System.out.println("Enter a price level (1-4): ");
-            try {
-                int input = Integer.parseInt(scanner.nextLine().trim());
-                if (input >= 1 && input <= 4) {
-                    maxPrice = input;
-                } else {
-                    System.out.println("Invalid selection");
-                }
-            } catch (NumberFormatException e) {
+            String input = scanner.nextLine().trim();
+            // Exactly one digit 1-4, so "+3", "03" and non-ASCII digits are invalid.
+            if (input.matches("[1-4]")) {
+                maxPrice = Integer.parseInt(input);
+            } else {
                 System.out.println("Invalid selection");
             }
         }
@@ -259,14 +257,12 @@ public class UI {
         double minRating = -1;
         while (minRating < 0) {
             System.out.println("Enter a minimum review rating (0-5.0): ");
-            try {
-                double input = Double.parseDouble(scanner.nextLine().trim());
-                if (!Double.isNaN(input) && input >= 0 && input <= 5) {
-                    minRating = input;
-                } else {
-                    System.out.println("Invalid selection");
-                }
-            } catch (NumberFormatException e) {
+            String input = scanner.nextLine().trim();
+            // Plain digits with an optional decimal part, the same rule as AppGUI,
+            // so "-1", "NaN", "1e0", "4.5f" and "0x1p2" are invalid.
+            if (input.matches("\\d+(\\.\\d+)?|\\.\\d+") && Double.parseDouble(input) <= 5) {
+                minRating = Double.parseDouble(input);
+            } else {
                 System.out.println("Invalid selection");
             }
         }
@@ -287,14 +283,16 @@ public class UI {
         int limit = 0;
         while (limit <= 0) {
             System.out.println("Enter the number of restaurants to show: ");
+            String input = scanner.nextLine().trim();
             try {
-                int input = Integer.parseInt(scanner.nextLine().trim());
-                if (input > 0) {
-                    limit = input;
+                // Digits only, so "+5" and non-ASCII digits are invalid.
+                if (input.matches("\\d+") && Integer.parseInt(input) > 0) {
+                    limit = Integer.parseInt(input);
                 } else {
                     System.out.println("Invalid selection");
                 }
             } catch (NumberFormatException e) {
+                // Too large for an int.
                 System.out.println("Invalid selection");
             }
         }
@@ -362,9 +360,10 @@ public class UI {
     /**
      * Runs the main menu loop until the user enters 0.
      * Shows the menu, reads an option and calls the matching do... method.
-     * Anything other than 0 to 9 prints "Invalid selection" and shows the menu
-     * again. An IllegalArgumentException or IllegalStateException from a feature
-     * is printed as "Error: ..." instead of ending the program.
+     * Anything other than a single digit 0 to 9 (for example "+1" or "01") prints
+     * "Invalid selection" and shows the menu again. An IllegalArgumentException or
+     * IllegalStateException from a feature is printed as "Error: ..." instead of
+     * ending the program. If the input ends (Ctrl-D), the program exits like option 0.
      *
      * <p><b>Feature:</b> All features: Part 1 options 1 to 3 and Part 2.1 Features 1 to 6.
      */
@@ -375,7 +374,12 @@ public class UI {
             showMenu();
             System.out.println("Hello! Please select an option: ");
             try {
-                int option = Integer.parseInt(scanner.nextLine().trim());
+                String input = scanner.nextLine().trim();
+                if (!input.matches("[0-9]")) {
+                    System.out.println("Invalid selection");
+                    continue;
+                }
+                int option = Integer.parseInt(input);
                 if (option == 1){
                     doInspectionForRestaurant(scanner);
                 } else if (option == 2){
@@ -396,11 +400,10 @@ public class UI {
                     doRestaurantsByCuisine(scanner);
                 } else if (option == 0){
                     break;
-                } else {
-                    System.out.println("Invalid selection");
                 }
-            } catch (NumberFormatException e) {
-                System.out.println("Invalid selection");
+            } catch (NoSuchElementException e) {
+                // No more input (Ctrl-D or end of a piped file): exit instead of crashing.
+                break;
             } catch (IllegalArgumentException | IllegalStateException e) {
                 // A bad value in the data files should not end the whole program.
                 System.out.println("Error: " + e.getMessage());

@@ -473,13 +473,16 @@ public class AppGUI extends JFrame {
      */
     private static Integer intInRange(FeatureView v, JTextField field, int min, int max, String hint) {
         String text = field.getText().trim();
-        try {
-            int value = Integer.parseInt(text);
-            if (value >= min && value <= max) {
-                return value;
+        // Digits only, so "+3" and non-ASCII digits are invalid (as in the CLI).
+        if (text.matches("\\d+")) {
+            try {
+                int value = Integer.parseInt(text);
+                if (value >= min && value <= max) {
+                    return value;
+                }
+            } catch (NumberFormatException ignored) {
+                // too large for an int: falls through to the invalid case
             }
-        } catch (NumberFormatException ignored) {
-            // falls through to the invalid case
         }
         v.showInvalid(field, hint);
         return null;
