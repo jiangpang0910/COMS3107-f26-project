@@ -25,9 +25,36 @@ public class RestaurantProcessor {
         Objects.requireNonNull(zipCodeReader, "zipCodeReader must not be null");
 
         // Load each file once; unmodifiable so callers can't change our data.
-        this.ratings = Collections.unmodifiableList(ratingReader.readRatings());
+        this.ratings = Collections.unmodifiableList(rejoinSplitCuisines(ratingReader.readRatings()));
         this.inspections = Collections.unmodifiableList(inspectionReader.readInspections());
         this.zipCodes = Collections.unmodifiableList(zipCodeReader.readZipCodes());
+    }
+
+    /**
+     * RatingReader splits every line on commas, so the quoted cuisine
+     * "Juice, Smoothies, Fruit Salads" arrives in three pieces: cuisine "\"Juice",
+     * rating "Smoothies" and price level "Fruit Salads\"". This puts the cuisine
+     * back together so it can be searched. The real rating and price level are
+     * lost in the reader, so they become "N/A" (Features 2 to 5 already skip those).
+     *
+     * <p><b>Feature:</b> Part 1 option 3 and Part 2.1 Features 1 to 6 (every restaurant list).
+     *
+     * @param read the ratings as the reader returned them
+     * @return the same ratings, with split cuisines joined back together
+     */
+    private static List<Rating> rejoinSplitCuisines(List<Rating> read) {
+        List<Rating> fixed = new ArrayList<>();
+        for (Rating r : read) {
+            if (r.cuisine != null && r.cuisine.startsWith("\"")
+                    && r.priceLevel != null && r.priceLevel.endsWith("\"")) {
+                String cuisine = r.cuisine + ", " + r.rating + ", " + r.priceLevel;
+                fixed.add(new Rating(r.restaurant, r.zip,
+                        cuisine.substring(1, cuisine.length() - 1), "N/A", "N/A"));
+            } else {
+                fixed.add(r);
+            }
+        }
+        return fixed;
     }
 
     public Optional<Inspection> getInspectionForRestaurant(String dba) {
@@ -288,11 +315,9 @@ public class RestaurantProcessor {
 
     /**
      * Same as getRestaurantsInNeighborhood, minus restaurants whose
-     * rating or price level can't be read as a number.
-     * Some rows in ratings.csv are read with
-     * their columns shifted (a quoted value such as "Juice, Smoothies, Fruit Salads"
-     * contains commas), so their rating ends up as text like "Smoothies". Features
-     * 2-5 leave those restaurants out instead of failing for the whole neighborhood.
+     * rating or price level can't be read as a number (for example the "N/A"
+     * left by rejoinSplitCuisines). Features 2-5 leave those restaurants out
+     * instead of failing for the whole neighborhood.
      *
      * <p><b>Feature:</b> Part 2.1, Features 2 (Best Restaurants by Cuisine in Neighborhood), 3 (Neighborhood Report), 4 (Restaurants by Price Level) and 5 (Top N Restaurants by Inspection Grade and Rating).
      *

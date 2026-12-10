@@ -1,7 +1,9 @@
 import org.junit.jupiter.api.Test;
+import restaurant.common.Rating;
 import restaurant.processor.RestaurantProcessor;
 
 import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -17,6 +19,15 @@ class GetRestaurantsByNeighborhoodAndCuisineTest {
     void filtersBothFieldsAndSortsNamesIgnoringCase() {
         assertEquals(Arrays.asList("alpha", "Beta", "Zeta"), Part2TestData.names(
                 processor.getRestaurantsByNeighborhoodAndCuisine(" UPTOWN ", " PIZZA ")));
+    }
+
+    @Test
+    void findsCuisineThatTheReaderSplitOnCommas() {
+        List<Rating> ratings = Arrays.asList(
+                new Rating("Juicy", "10001", "\"Juice", "Smoothies", "Fruit Salads\""));
+        RestaurantProcessor p = Part2TestData.processor(ratings, Part2TestData.inspections());
+        assertEquals(Arrays.asList("Juicy"), Part2TestData.names(
+                p.getRestaurantsByNeighborhoodAndCuisine("Uptown", "Juice, Smoothies, Fruit Salads")));
     }
 
     @Test
