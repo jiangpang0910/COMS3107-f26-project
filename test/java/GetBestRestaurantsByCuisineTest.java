@@ -45,10 +45,12 @@ class GetBestRestaurantsByCuisineTest {
     }
 
     @Test
-    void rejectsMalformedStoredRatings() {
+    void skipsRestaurantWithTextRating() {
+        // alpha (5) would tie with Beta for best pizza, but its rating is text.
         List<Rating> ratings = Part2TestData.ratings();
-        ratings.get(0).rating = "American";
+        ratings.get(1).rating = "Smoothies";
         RestaurantProcessor p = Part2TestData.processor(ratings, Part2TestData.inspections());
-        assertThrows(IllegalStateException.class, () -> p.getBestRestaurantsByCuisine("Uptown"));
+        assertEquals(Arrays.asList("Beta"), Part2TestData.names(
+                p.getBestRestaurantsByCuisine("Uptown").get("pizza")));
     }
 }

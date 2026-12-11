@@ -1,7 +1,9 @@
 import org.junit.jupiter.api.Test;
+import restaurant.common.Rating;
 import restaurant.processor.RestaurantProcessor;
 
 import java.util.Arrays;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -16,6 +18,15 @@ class GetTopRestaurantsTest {
                 processor.getTopRestaurants("Uptown", 0, "C", 10)));
         assertEquals(Arrays.asList("alpha"), Part2TestData.names(
                 processor.getTopRestaurants("Uptown", 5, "A", 10)));
+    }
+
+    @Test
+    void skipsRestaurantWithTextRating() {
+        // alpha would match (5, grade A), but its rating is text.
+        List<Rating> ratings = Part2TestData.ratings();
+        ratings.get(1).rating = "Smoothies";
+        RestaurantProcessor p = Part2TestData.processor(ratings, Part2TestData.inspections());
+        assertTrue(p.getTopRestaurants("Uptown", 5, "A", 10).isEmpty());
     }
 
     @Test

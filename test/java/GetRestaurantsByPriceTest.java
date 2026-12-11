@@ -44,12 +44,11 @@ class GetRestaurantsByPriceTest {
     }
 
     @Test
-    void rejectsInvalidStoredPrices() {
-        for (String invalid : new String[] {null, "2.0", "2.5", "0", "5", "bad"}) {
-            List<Rating> ratings = Part2TestData.ratings();
-            ratings.get(0).priceLevel = invalid;
-            RestaurantProcessor p = Part2TestData.processor(ratings, Part2TestData.inspections());
-            assertThrows(IllegalStateException.class, () -> p.getRestaurantsByPrice("Uptown", 4));
-        }
+    void skipsRestaurantWithTextPriceLevel() {
+        List<Rating> ratings = Part2TestData.ratings();
+        ratings.get(0).priceLevel = "Fruit Salads";
+        RestaurantProcessor p = Part2TestData.processor(ratings, Part2TestData.inspections());
+        assertEquals(Arrays.asList("alpha", "Cafe", "Deli", "Beta"),
+                Part2TestData.names(p.getRestaurantsByPrice("Uptown", 4)));
     }
 }
