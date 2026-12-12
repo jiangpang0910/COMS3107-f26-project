@@ -24,10 +24,9 @@ public class RestaurantProcessor {
         this.zipCodes = Collections.unmodifiableList(zipCodeReader.readZipCodes());
     }
 
-    // RatingReader (Data tier, which the spec says not to change) splits at every comma,
-    // even inside quotes. The only cuisine in ratings.csv with commas is "Juice, Smoothies,
-    // Fruit Salads" (319 rows); it arrives as cuisine "\"Juice", rating "Smoothies", price
-    // level "Fruit Salads\"". Join it back; the real rating and price were cut off: "N/A".
+    // RatingReader splits "Juice, Smoothies, Fruit Salads" across three fields.
+    // Repair it here because the assignment forbids Data-tier changes.
+    // The reader discarded the rating and price, so use "N/A".
     private static List<Rating> rejoinSplitCuisine(List<Rating> read) {
         List<Rating> fixed = new ArrayList<>();
         for (Rating r : read) {

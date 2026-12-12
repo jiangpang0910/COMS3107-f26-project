@@ -35,7 +35,7 @@ class GetRestaurantsByCuisineTest {
         assertEquals(Arrays.asList("N/A", "N/A"), Arrays.asList(juicy.rating, juicy.priceLevel));
     }
 
-    // A processor whose only rating is a row RatingReader split at the commas in its cuisine.
+    // Simulate RatingReader's output for the split cuisine.
     private static RestaurantProcessor withSplitCuisine() {
         List<Rating> ratings = Arrays.asList(
                 new Rating("Juicy", "10001", "\"Juice", "Smoothies", "Fruit Salads\""));
