@@ -267,7 +267,7 @@ public class UI {
             System.out.println("Enter a minimum review rating (0-5.0): ");
             try {
                 double input = Double.parseDouble(scanner.nextLine().trim());
-                if (!Double.isNaN(input) && input >= 0 && input <= 5) {
+                if (input >= 0 && input <= 5) {
                     minRating = input;
                 } else {
                     System.out.println("Invalid selection");
