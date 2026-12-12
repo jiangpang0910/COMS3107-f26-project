@@ -199,8 +199,8 @@ class AppGUITest {
         }
 
         @Test
-        void wideResultsCanScrollHorizontally() {
-            assertEquals(JTable.AUTO_RESIZE_OFF, open("Restaurants by Cuisine").table().getAutoResizeMode());
+        void tableColumnsFillTheWindowWidth() {
+            assertNotEquals(JTable.AUTO_RESIZE_OFF, open("Restaurants by Cuisine").table().getAutoResizeMode());
         }
     }
 

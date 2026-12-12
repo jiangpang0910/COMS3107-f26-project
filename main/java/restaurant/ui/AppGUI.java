@@ -74,6 +74,12 @@ public class AppGUI extends JFrame {
         sidebar.setFixedCellHeight(34);
         sidebar.setBackground(new Color(0xF3, 0xF4, 0xF6));
         sidebar.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
+        DefaultListCellRenderer cell = new DefaultListCellRenderer();
+        sidebar.setCellRenderer((list, value, index, selected, focused) -> {
+            JLabel label = (JLabel) cell.getListCellRendererComponent(list, value, index, selected, focused);
+            label.setBorder(BorderFactory.createEmptyBorder(0, 14, 0, 14));
+            return label;
+        });
         sidebar.setSelectedIndex(0);
         sidebar.addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting() && !busy) {
@@ -91,7 +97,6 @@ public class AppGUI extends JFrame {
         header.add(form);
 
         table.setDefaultEditor(Object.class, null);
-        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
         table.setRowHeight(24);
         table.setFillsViewportHeight(true);
         table.getTableHeader().setReorderingAllowed(false);
