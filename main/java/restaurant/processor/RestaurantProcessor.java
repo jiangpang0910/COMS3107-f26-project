@@ -224,8 +224,7 @@ public class RestaurantProcessor {
         return -1;
     }
 
-    // RatingReader splits "Juice, Smoothies, Fruit Salads" at its commas, so those rows
-    // hold text where the rating and price level should be. Features 2-5 skip them.
+    // Exclude unreadable ratings and prices from comparisons and averages.
     private static boolean isNumber(String value) {
         return value.matches("\\d+(\\.\\d+)?");
     }
