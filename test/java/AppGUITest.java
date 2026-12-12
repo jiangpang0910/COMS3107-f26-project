@@ -27,6 +27,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -135,15 +138,6 @@ class AppGUITest {
         }
 
         @Test
-        void sidebarShowsSectionHeadingsAboveTheFirstOriginalAndFirstNewFeature() {
-            assertEquals(List.of("ORIGINAL FEATURES"), headingsRenderedAt(0));
-            assertEquals(List.of("NEW FEATURES"), headingsRenderedAt(3));
-            for (int i : new int[]{1, 2, 4, 5, 6, 7, 8}) {
-                assertEquals(List.of(), headingsRenderedAt(i), "no heading expected at index " + i);
-            }
-        }
-
-        @Test
         void everyPageStartsEmptyWithNoStatus() {
             for (String feature : FEATURES) {
                 Page page = open(feature);
@@ -186,7 +180,7 @@ class AppGUITest {
             assertArrayEquals(SUMMARY_COLUMNS, open("Neighborhood & Cuisine").columns());
             assertArrayEquals(SUMMARY_COLUMNS, open("Restaurants by Price").columns());
             assertArrayEquals(SUMMARY_COLUMNS, open("Top N Restaurants").columns());
-            assertArrayEquals(withFirst("Cuisine"), open("Best by Cuisine").columns());
+            assertArrayEquals(withFirst("Best for"), open("Best by Cuisine").columns());
             assertArrayEquals(withFirst("Neighborhood"), open("Restaurants by Cuisine").columns());
             assertArrayEquals(new String[]{"Metric", "Value"}, open("Neighborhood Report").columns());
         }
@@ -198,9 +192,15 @@ class AppGUITest {
             assertTrue(page.rowCount() > 0);
             JTable table = page.table();
             for (int c = 0; c < table.getColumnCount(); c++) {
-                assertFalse(table.isCellEditable(0, c), "column " + c + " should be read-only");
+                int column = c;
+                assertFalse(edt(() -> table.editCellAt(0, column)), "column " + c + " should be read-only");
             }
             assertFalse(table.getTableHeader().getReorderingAllowed());
+        }
+
+        @Test
+        void wideResultsCanScrollHorizontally() {
+            assertEquals(JTable.AUTO_RESIZE_OFF, open("Restaurants by Cuisine").table().getAutoResizeMode());
         }
     }
 
@@ -739,15 +739,15 @@ class AppGUITest {
         }
 
         @Test
-        void pagesKeepTheirOwnStateWhenSwitching() {
+        void switchingFeaturesResetsTheSharedFormAndResults() {
             Page price = open("Restaurants by Price");
             price.search("Uptown", "2");
             Page cuisine = open("Restaurants by Cuisine");
             cuisine.search("Martian");
             Page priceAgain = open("Restaurants by Price");
-            assertEquals(3, priceAgain.rowCount());
-            assertEquals("Uptown", priceAgain.field(0).getText());
-            assertEquals("3 restaurants found", priceAgain.status());
+            assertEquals(0, priceAgain.rowCount());
+            assertEquals("", priceAgain.field(0).getText());
+            assertEquals(" ", priceAgain.status());
         }
 
         @Test
@@ -797,6 +797,83 @@ class AppGUITest {
                     other.dispose();
                     return null;
                 });
+            }
+        }
+    }
+
+    @Nested
+    class BackgroundWork {
+        @Test
+        void slowSearchLeavesSwingResponsiveAndPreventsAnotherSearch() throws Exception {
+            CountDownLatch started = new CountDownLatch(1);
+            CountDownLatch release = new CountDownLatch(1);
+            AtomicBoolean ranOnSwingThread = new AtomicBoolean();
+            RestaurantProcessor slow = new StubProcessor() {
+                @Override
+                public List<RestaurantSummary> getRestaurantsByPrice(String n, int p) {
+                    ranOnSwingThread.set(SwingUtilities.isEventDispatchThread());
+                    started.countDown();
+                    try {
+                        if (!release.await(5, TimeUnit.SECONDS)) {
+                            throw new IllegalStateException("Timed out waiting for the test");
+                        }
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new IllegalStateException(e);
+                    }
+                    return List.of(summary("Result"));
+                }
+            };
+            AppGUI other = edt(() -> new AppGUI(slow));
+            try {
+                Page page = open(other, "Restaurants by Price");
+                page.type("Uptown", "2");
+                edt(() -> {
+                    find(page.form(), JButton.class).get(0).doClick(0);
+                    return null;
+                });
+                assertTrue(started.await(2, TimeUnit.SECONDS));
+                assertFalse(ranOnSwingThread.get());
+                CountDownLatch responsive = new CountDownLatch(1);
+                SwingUtilities.invokeLater(responsive::countDown);
+                assertTrue(responsive.await(2, TimeUnit.SECONDS), "Swing should still process events");
+                assertFalse(edt(() -> sidebar(other).isEnabled()));
+                assertFalse(edt(() -> page.field(0).isEnabled()));
+                assertFalse(edt(() -> find(page.form(), JButton.class).get(0).isEnabled()));
+                assertEquals("Searching...", page.status());
+                release.countDown();
+                page.waitForSearch();
+                assertEquals("Result", page.cell(0, 0));
+                assertTrue(edt(() -> sidebar(other).isEnabled()));
+                assertTrue(edt(() -> page.field(0).isEnabled()));
+            } finally {
+                release.countDown();
+                edt(() -> { other.dispose(); return null; });
+            }
+        }
+
+        @Test
+        void processorErrorReenablesTheFormForAnotherSearch() {
+            RestaurantProcessor unreliable = new StubProcessor() {
+                private int calls;
+
+                @Override
+                public List<RestaurantSummary> getRestaurantsByPrice(String n, int p) {
+                    if (calls++ == 0) {
+                        throw new IllegalStateException("Try again");
+                    }
+                    return List.of(summary("Recovered"));
+                }
+            };
+            AppGUI other = edt(() -> new AppGUI(unreliable));
+            try {
+                Page page = open(other, "Restaurants by Price");
+                page.search("Uptown", "2");
+                page.assertStatus("Error: Try again", ERROR_COLOR);
+                page.search("Uptown", "2");
+                assertEquals("Recovered", page.cell(0, 0));
+            } finally {
+                edt(() -> { other.dispose(); return null; });
             }
         }
     }
@@ -1055,6 +1132,26 @@ class AppGUITest {
         }
 
         @Test
+        void startupShowsLoadingThenEnablesTheForm() throws Exception {
+            java.lang.reflect.Constructor<AppGUI> constructor = AppGUI.class.getDeclaredConstructor();
+            constructor.setAccessible(true);
+            AppGUI loading = edt(() -> {
+                AppGUI frame = constructor.newInstance();
+                assertFalse(sidebar(frame).isEnabled());
+                assertEquals("Loading...", new Page(visibleCard(frame)).status());
+                return frame;
+            });
+            try {
+                Page page = new Page(edt(() -> visibleCard(loading)));
+                page.waitForSearch();
+                page.assertStatus("Ready", SUCCESS_COLOR);
+                assertTrue(edt(() -> sidebar(loading).isEnabled()));
+            } finally {
+                edt(() -> { loading.dispose(); return null; });
+            }
+        }
+
+        @Test
         void everyFeatureWorksForCentralHarlemWithoutAnError() {
             String[][] inputs = {
                     {"Shake Shack"}, {"Shake Shack"}, {"Central Harlem"}, {"Central Harlem", "Pizza"},
@@ -1178,24 +1275,6 @@ class AppGUITest {
         throw new AssertionError("no page is visible");
     }
 
-    /** Text of the gray section headings the sidebar renderer draws for one row. */
-    private List<String> headingsRenderedAt(int index) {
-        return edt(() -> {
-            @SuppressWarnings("unchecked")
-            JList<Object> list = (JList<Object>) sidebar();
-            Component cell = list.getCellRenderer().getListCellRendererComponent(
-                    list, list.getModel().getElementAt(index), index, false, false);
-            List<String> headings = new ArrayList<>();
-            for (JLabel label : find(cell, JLabel.class)) {
-                if (label.getText().equals(label.getText().toUpperCase())
-                        && !label.getText().equals(list.getModel().getElementAt(index))) {
-                    headings.add(label.getText());
-                }
-            }
-            return headings;
-        });
-    }
-
     /** Every component of the given type inside root (including root), in tree order. */
     static <T> List<T> find(Component root, Class<T> type) {
         List<T> found = new ArrayList<>();
@@ -1279,6 +1358,7 @@ class AppGUITest {
                 find(form(), JButton.class).get(0).doClick(0);
                 return null;
             });
+            waitForSearch();
         }
 
         void pressEnter(int fieldIndex) {
@@ -1286,6 +1366,20 @@ class AppGUITest {
                 find(form(), JTextField.class).get(fieldIndex).postActionEvent();
                 return null;
             });
+            waitForSearch();
+        }
+
+        void waitForSearch() {
+            long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+            while (!edt(() -> find(form(), JButton.class).get(0).isEnabled())) {
+                assertTrue(System.nanoTime() < deadline, "search did not finish");
+                try {
+                    Thread.sleep(5);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError(e);
+                }
+            }
         }
 
         /** Empties the results table directly, keeping the typed text. */
