@@ -19,12 +19,27 @@ public class RestaurantProcessor {
         Objects.requireNonNull(zipCodeReader, "zipCodeReader must not be null");
 
         // Load each file once; unmodifiable so callers can't change our data.
-        this.ratings = Collections.unmodifiableList(ratingReader.readRatings());
+        this.ratings = Collections.unmodifiableList(rejoinSplitCuisine(ratingReader.readRatings()));
         this.inspections = Collections.unmodifiableList(inspectionReader.readInspections());
         this.zipCodes = Collections.unmodifiableList(zipCodeReader.readZipCodes());
     }
 
-
+    // RatingReader splits "Juice, Smoothies, Fruit Salads" across three fields.
+    // Repair it here because the assignment forbids Data-tier changes.
+    // The reader discarded the rating and price, so use "N/A".
+    private static List<Rating> rejoinSplitCuisine(List<Rating> read) {
+        List<Rating> fixed = new ArrayList<>();
+        for (Rating r : read) {
+            if (r.cuisine.startsWith("\"") && r.priceLevel.endsWith("\"")) {
+                String cuisine = r.cuisine + ", " + r.rating + ", " + r.priceLevel;
+                fixed.add(new Rating(r.restaurant, r.zip,
+                        cuisine.substring(1, cuisine.length() - 1), "N/A", "N/A"));
+            } else {
+                fixed.add(r);
+            }
+        }
+        return fixed;
+    }
 
     public Optional<Inspection> getInspectionForRestaurant(String dba) {
         requireNonBlank(dba, "Restaurant name");
