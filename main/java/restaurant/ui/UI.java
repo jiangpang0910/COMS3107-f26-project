@@ -175,12 +175,11 @@ public class UI {
             return;
         }
 
-        Optional<NeighborhoodReport> result = processor.getNeighborhoodReport(neighborhood);
-        if (result.isEmpty()){
+        NeighborhoodReport report = processor.getNeighborhoodReport(neighborhood);
+        if (report == null){
             System.out.println("No restaurants found");
             return;
         }
-        NeighborhoodReport report = result.get();
         System.out.println("Number of restaurants: " + report.restaurantCount);
         System.out.printf("Average review rating: %.2f%n", report.averageRating);
         if (report.averageInspectionScore == null) {
@@ -267,7 +266,7 @@ public class UI {
             System.out.println("Enter a minimum review rating (0-5.0): ");
             try {
                 double input = Double.parseDouble(scanner.nextLine().trim());
-                if (!Double.isNaN(input) && input >= 0 && input <= 5) {
+                if (input >= 0 && input <= 5) {
                     minRating = input;
                 } else {
                     System.out.println("Invalid selection");

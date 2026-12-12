@@ -955,8 +955,8 @@ class AppGUITest {
         void reportWithoutInspectionScoresShowsNotAvailable() {
             RestaurantProcessor processor = new StubProcessor() {
                 @Override
-                public Optional<NeighborhoodReport> getNeighborhoodReport(String n) {
-                    return Optional.of(new NeighborhoodReport(2, 4.256, null, 1.5, List.of("pizza")));
+                public NeighborhoodReport getNeighborhoodReport(String n) {
+                    return new NeighborhoodReport(2, 4.256, null, 1.5, List.of("pizza"));
                 }
             };
             Page page = openStubbed(processor, "Neighborhood Report");
@@ -969,9 +969,9 @@ class AppGUITest {
         void reportWithATieListsEveryMostCommonCuisine() {
             RestaurantProcessor processor = new StubProcessor() {
                 @Override
-                public Optional<NeighborhoodReport> getNeighborhoodReport(String n) {
-                    return Optional.of(new NeighborhoodReport(4, 4.0, 12.0, 2.0,
-                            List.of("chinese", "latin american")));
+                public NeighborhoodReport getNeighborhoodReport(String n) {
+                    return new NeighborhoodReport(4, 4.0, 12.0, 2.0,
+                            List.of("chinese", "latin american"));
                 }
             };
             Page page = openStubbed(processor, "Neighborhood Report");
@@ -984,8 +984,8 @@ class AppGUITest {
         void reportWithNoCuisinesShowsAnEmptyValue() {
             RestaurantProcessor processor = new StubProcessor() {
                 @Override
-                public Optional<NeighborhoodReport> getNeighborhoodReport(String n) {
-                    return Optional.of(new NeighborhoodReport(1, 0, 0.0, 1, List.of()));
+                public NeighborhoodReport getNeighborhoodReport(String n) {
+                    return new NeighborhoodReport(1, 0, 0.0, 1, List.of());
                 }
             };
             Page page = openStubbed(processor, "Neighborhood Report");
@@ -1442,7 +1442,7 @@ class AppGUITest {
         @Override public List<RestaurantSummary> getRestaurantsInNeighborhood(String n) { throw failure; }
         @Override public List<RestaurantSummary> getRestaurantsByNeighborhoodAndCuisine(String n, String c) { throw failure; }
         @Override public Map<String, List<RestaurantSummary>> getBestRestaurantsByCuisine(String n) { throw failure; }
-        @Override public Optional<NeighborhoodReport> getNeighborhoodReport(String n) { throw failure; }
+        @Override public NeighborhoodReport getNeighborhoodReport(String n) { throw failure; }
         @Override public List<RestaurantSummary> getRestaurantsByPrice(String n, int p) { throw failure; }
         @Override public List<RestaurantSummary> getTopRestaurants(String n, double r, String g, int l) { throw failure; }
         @Override public Map<String, List<RestaurantSummary>> getRestaurantsByCuisine(String c) { throw failure; }
@@ -1458,7 +1458,7 @@ class AppGUITest {
         @Override public Optional<Inspection> getInspectionForRestaurant(String d) { calls++; return Optional.empty(); }
         @Override public Optional<RestaurantSummary> getRestaurantInfo(String s) { calls++; return Optional.empty(); }
         @Override public List<RestaurantSummary> getRestaurantsInNeighborhood(String n) { calls++; return Collections.emptyList(); }
-        @Override public Optional<NeighborhoodReport> getNeighborhoodReport(String n) { calls++; return Optional.empty(); }
+        @Override public NeighborhoodReport getNeighborhoodReport(String n) { calls++; return null; }
         @Override public Map<String, List<RestaurantSummary>> getBestRestaurantsByCuisine(String n) { calls++; return Map.of(); }
         @Override public Map<String, List<RestaurantSummary>> getRestaurantsByCuisine(String c) { calls++; return Map.of(); }
 

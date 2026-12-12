@@ -96,11 +96,11 @@ public class RestaurantProcessor {
     }
 
     // Part 2.1, Feature 3: Neighborhood report.
-    // Returns an empty Optional when the neighborhood has no restaurants.
-    public Optional<NeighborhoodReport> getNeighborhoodReport(String neighborhood) {
+    // Returns null when the neighborhood has no restaurants.
+    public NeighborhoodReport getNeighborhoodReport(String neighborhood) {
         List<RestaurantSummary> restaurants = getRestaurantsInNeighborhood(neighborhood);
         if (restaurants.isEmpty()) {
-            return Optional.empty();
+            return null;
         }
 
         double ratingTotal = 0;
@@ -137,9 +137,9 @@ public class RestaurantProcessor {
         if (scoreCount > 0) {
             averageScore = scoreTotal / scoreCount;
         }
-        return Optional.of(new NeighborhoodReport(restaurants.size(),
+        return new NeighborhoodReport(restaurants.size(),
                 ratingTotal / readableCount, averageScore,
-                priceTotal / readableCount, mostCommonCuisines));
+                priceTotal / readableCount, mostCommonCuisines);
     }
 
     // Part 2.1, Feature 4: Restaurants at or below a price level.
@@ -224,10 +224,14 @@ public class RestaurantProcessor {
         return -1;
     }
 
-    // RatingReader splits "Juice, Smoothies, Fruit Salads" at its commas, so those rows
-    // hold text where the rating and price level should be. Features 2-5 skip them.
+    // Exclude unreadable ratings and prices from comparisons and averages.
     private static boolean isNumber(String value) {
-        return value.matches("\\d+(\\.\\d+)?");
+        try {
+            Double.parseDouble(value);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     // ---------------------------------------------------------------------

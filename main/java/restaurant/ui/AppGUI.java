@@ -318,12 +318,11 @@ public class AppGUI extends JFrame {
             if (n == null) {
                 return;
             }
-            Optional<NeighborhoodReport> result = processor.getNeighborhoodReport(n);
-            if (result.isEmpty()) {
+            NeighborhoodReport report = processor.getNeighborhoodReport(n);
+            if (report == null) {
                 v.showEmpty(NO_RESTAURANTS);
                 return;
             }
-            NeighborhoodReport report = result.get();
             List<String> cuisines = new ArrayList<>();
             for (String cuisine : report.mostCommonCuisines) {
                 cuisines.add(titleCase(cuisine));

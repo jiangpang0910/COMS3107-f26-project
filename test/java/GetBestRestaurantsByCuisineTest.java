@@ -38,10 +38,18 @@ class GetBestRestaurantsByCuisineTest {
     }
 
     @Test
-    void rejectsMissingNeighborhood() {
-        for (String invalid : new String[] {null, "", "   "}) {
-            assertThrows(IllegalArgumentException.class, () -> processor.getBestRestaurantsByCuisine(invalid));
-        }
+    void rejectsNullNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getBestRestaurantsByCuisine(null));
+    }
+
+    @Test
+    void rejectsEmptyNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getBestRestaurantsByCuisine(""));
+    }
+
+    @Test
+    void rejectsWhitespaceNeighborhood() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getBestRestaurantsByCuisine("   "));
     }
 
     @Test

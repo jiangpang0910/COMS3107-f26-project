@@ -26,9 +26,17 @@ class GetRestaurantsByCuisineTest {
     }
 
     @Test
-    void rejectsMissingCuisine() {
-        for (String invalid : new String[] {null, "", "   "}) {
-            assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByCuisine(invalid));
-        }
+    void rejectsNullCuisine() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByCuisine(null));
+    }
+
+    @Test
+    void rejectsEmptyCuisine() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByCuisine(""));
+    }
+
+    @Test
+    void rejectsWhitespaceCuisine() {
+        assertThrows(IllegalArgumentException.class, () -> processor.getRestaurantsByCuisine("   "));
     }
 }
