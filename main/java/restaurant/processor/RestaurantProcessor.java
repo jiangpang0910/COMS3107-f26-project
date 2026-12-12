@@ -226,7 +226,12 @@ public class RestaurantProcessor {
 
     // Exclude unreadable ratings and prices from comparisons and averages.
     private static boolean isNumber(String value) {
-        return value.matches("\\d+(\\.\\d+)?");
+        try {
+            Double.parseDouble(value);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
     }
 
     // ---------------------------------------------------------------------
