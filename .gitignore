@@ -1,0 +1,9 @@
+# Generated Javadoc (rebuild with javadoc -d doc ...)
+doc/
+
+# IntelliJ project files
+.idea/
+*.iml
+
+# Local scratch output
+outputs/

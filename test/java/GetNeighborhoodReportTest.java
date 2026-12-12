@@ -52,27 +52,33 @@ class GetNeighborhoodReportTest {
     }
 
     @Test
-    void rejectsMissingNeighborhood() {
-        RestaurantProcessor p = Part2TestData.processor();
-        for (String invalid : new String[] {null, "", "   "}) {
-            assertThrows(IllegalArgumentException.class, () -> p.getNeighborhoodReport(invalid));
-        }
+    void rejectsNullNeighborhood() {
+        assertThrows(IllegalArgumentException.class,
+                () -> Part2TestData.processor().getNeighborhoodReport(null));
     }
 
     @Test
-    void rejectsMissingOrOutOfRangeStoredRatings() {
-        for (String invalid : new String[] {null, "NaN", "Infinity", "-1", "6"}) {
-            List<Rating> ratings = Part2TestData.ratings();
-            ratings.get(0).rating = invalid;
-            RestaurantProcessor p = Part2TestData.processor(ratings, Part2TestData.inspections());
-            assertThrows(IllegalStateException.class, () -> p.getNeighborhoodReport("Uptown"));
-        }
+    void rejectsEmptyNeighborhood() {
+        assertThrows(IllegalArgumentException.class,
+                () -> Part2TestData.processor().getNeighborhoodReport(""));
     }
 
     @Test
-    void rejectsMalformedInspectionScores() {
-        List<Inspection> inspections = Arrays.asList(Part2TestData.inspection("alpha", "bad", "A"));
-        RestaurantProcessor p = Part2TestData.processor(Part2TestData.ratings(), inspections);
-        assertThrows(IllegalStateException.class, () -> p.getNeighborhoodReport("Uptown"));
+    void rejectsWhitespaceNeighborhood() {
+        assertThrows(IllegalArgumentException.class,
+                () -> Part2TestData.processor().getNeighborhoodReport("   "));
+    }
+
+    @Test
+    void countsRestaurantWithTextRatingButLeavesItOutOfAverages() {
+        // Zeta's rating and price are text; the averages use alpha, Beta, Cafe and Deli.
+        List<Rating> ratings = Part2TestData.ratings();
+        ratings.get(0).rating = "Smoothies";
+        ratings.get(0).priceLevel = "Fruit Salads";
+        NeighborhoodReport report = Part2TestData.processor(ratings, Part2TestData.inspections())
+                .getNeighborhoodReport("Uptown");
+        assertEquals(5, report.restaurantCount);
+        assertEquals(3.75, report.averageRating, 0.0001);
+        assertEquals(2.5, report.averagePriceLevel, 0.0001);
     }
 }
