@@ -489,8 +489,6 @@ public class AppGUI extends JFrame {
 
     /**
      * Reads a text field that must hold a review rating from 0 to 5.0.
-     * Only plain digits with an optional decimal part are accepted, so "-1", "NaN"
-     * and "1e0" are all invalid.
      *
      * <p><b>Feature:</b> Part 2.1, Feature 5 (Top N Restaurants by Inspection Grade and Rating). Validates the minimum rating.
      *
@@ -501,11 +499,13 @@ public class AppGUI extends JFrame {
      */
     private static Double ratingInRange(FeatureView v, JTextField field) {
         String text = field.getText().trim();
-        if (text.matches("\\d+(\\.\\d+)?|\\.\\d+")) {
+        try {
             double value = Double.parseDouble(text);
-            if (value <= 5.0) {
+            if (value >= 0 && value <= 5.0) {
                 return value;
             }
+        } catch (NumberFormatException ignored) {
+            // Fall through to the invalid-input message.
         }
         v.showInvalid(field, "review rating must be a number from 0 to 5.0");
         return null;
