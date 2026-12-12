@@ -19,12 +19,28 @@ public class RestaurantProcessor {
         Objects.requireNonNull(zipCodeReader, "zipCodeReader must not be null");
 
         // Load each file once; unmodifiable so callers can't change our data.
-        this.ratings = Collections.unmodifiableList(ratingReader.readRatings());
+        this.ratings = Collections.unmodifiableList(rejoinSplitCuisine(ratingReader.readRatings()));
         this.inspections = Collections.unmodifiableList(inspectionReader.readInspections());
         this.zipCodes = Collections.unmodifiableList(zipCodeReader.readZipCodes());
     }
 
-
+    // RatingReader (Data tier, which the spec says not to change) splits at every comma,
+    // even inside quotes. The only cuisine in ratings.csv with commas is "Juice, Smoothies,
+    // Fruit Salads" (319 rows); it arrives as cuisine "\"Juice", rating "Smoothies", price
+    // level "Fruit Salads\"". Join it back; the real rating and price were cut off: "N/A".
+    private static List<Rating> rejoinSplitCuisine(List<Rating> read) {
+        List<Rating> fixed = new ArrayList<>();
+        for (Rating r : read) {
+            if (r.cuisine.startsWith("\"") && r.priceLevel.endsWith("\"")) {
+                String cuisine = r.cuisine + ", " + r.rating + ", " + r.priceLevel;
+                fixed.add(new Rating(r.restaurant, r.zip,
+                        cuisine.substring(1, cuisine.length() - 1), "N/A", "N/A"));
+            } else {
+                fixed.add(r);
+            }
+        }
+        return fixed;
+    }
 
     public Optional<Inspection> getInspectionForRestaurant(String dba) {
         requireNonBlank(dba, "Restaurant name");
